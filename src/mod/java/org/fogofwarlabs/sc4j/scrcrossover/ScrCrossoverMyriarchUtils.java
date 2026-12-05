@@ -1,5 +1,6 @@
 package org.fogofwarlabs.sc4j.scrcrossover;
 
+import org.fogofwarlabs.sc4j.engine.content.type.ContentId;
 import org.fogofwarlabs.sc4j.engine.content.type.UnitType;
 import org.fogofwarlabs.sc4j.engine.content.type.WeaponType;
 import org.fogofwarlabs.sc4j.scr.content.*;
@@ -45,6 +46,10 @@ public final class ScrCrossoverMyriarchUtils {
      */
     public static final @NotNull String NAME = "Myriarch";
     /**
+     * The content id of the unit type, also the id of its image, sprite and flingy entries.
+     */
+    public static final @NotNull ContentId ID = ContentId.of(ScrCrossoverContentExtension.NAMESPACE, "myriarch");
+    /**
      * The art set of the unit's graphics and interface art.
      */
     public static final @NotNull ScrCrossoverArtSet ART_SET = ScrCrossoverArtSet.MYRIARCH;
@@ -52,6 +57,14 @@ public final class ScrCrossoverMyriarchUtils {
      * The art set of the fire breath, the overlay image of the unit's attack.
      */
     public static final @NotNull ScrCrossoverArtSet FIRE_ART_SET = ScrCrossoverArtSet.MYRIARCH_FIRE;
+    /**
+     * The content id of the fire breath's overlay image.
+     */
+    public static final @NotNull ContentId FIRE_ID = ContentId.of(ScrCrossoverContentExtension.NAMESPACE, "myriarch-fire");
+    /**
+     * The content id of the fire breath's weapon.
+     */
+    public static final @NotNull ContentId WEAPON_ID = ContentId.of(ScrCrossoverContentExtension.NAMESPACE, "myriarch-fire-breath");
     /**
      * The unit's hit points; after the morph the unit keeps the Hive's damage.
      */
@@ -220,7 +233,8 @@ public final class ScrCrossoverMyriarchUtils {
     public static int registerUnit(@NotNull GameData gameData, @NotNull ScrModFiles files) throws IOException {
         DatTable units = gameData.getUnits();
         int weapon = registerWeapon(gameData);
-        int fire = ScrCrossoverUnitGraphics.registerOverlay(gameData, files, FIRE_ART_SET, NAME + " fire",
+        int fire = ScrCrossoverUnitGraphics.registerOverlay(gameData, files, FIRE_ART_SET,
+                                                            FIRE_ID,
                                                             ScrCrossoverUnitGraphics.findAttackOverlayImage(gameData, FLAME_TYPE));
         List<IscriptInstruction> breath = new ArrayList<>();
 
@@ -232,9 +246,13 @@ public final class ScrCrossoverMyriarchUtils {
         }
 
         ScrCrossoverUnitGraphics.Attack attack = ScrCrossoverUnitGraphics.Attack.of(breath);
-        ScrCrossoverUnitGraphics graphics = ScrCrossoverUnitGraphics.register(gameData, files, ART_SET, NAME, BASE_TYPE, MOVEMENT_TYPE, CIRCLE_TYPE,
-                                                                              attack, attack, BASE_TYPE, FLINGY_WALK,
-                                                                              ScrCrossoverUnitGraphics.BASE_TOP_SPEED, IDLE_CLIP_CHANCES);
+        ScrCrossoverUnitGraphics graphics = ScrCrossoverUnitGraphics.register(gameData, files, ART_SET,
+                                                                              ID,
+                                                                              BASE_TYPE, MOVEMENT_TYPE, CIRCLE_TYPE,
+                                                                              attack, attack,
+                                                                              BASE_TYPE,
+                                                                              FLINGY_WALK, ScrCrossoverUnitGraphics.BASE_TOP_SPEED,
+                                                                              IDLE_CLIP_CHANCES);
         ScrAddedUnitType.TrainButton.Text text = new ScrAddedUnitType.TrainButton.Text(MORPH_BUTTON_TEXT, MORPH_BUTTON_DISABLED_TEXT);
         ScrAddedUnitType.TrainButton.Text koreanText = new ScrAddedUnitType.TrainButton.Text(KOREAN_MORPH_BUTTON_TEXT,
                                                                                              KOREAN_MORPH_BUTTON_DISABLED_TEXT);
@@ -247,7 +265,7 @@ public final class ScrCrossoverMyriarchUtils {
                                                                               .requireCompleted(ScrUnits.ZERG_DEFILER_MOUND)
                                                                               .build();
 
-        return gameData.getAddedUnitTypes().add(new ScrAddedUnitType.Builder(new UnitType(NAME), NAME, BASE_TYPE, units)
+        return gameData.getAddedUnitTypes().add(new ScrAddedUnitType.Builder(new UnitType(ID), NAME, BASE_TYPE, units)
                                                         .setTrait(ScrUnitTypeView.TraitColumn.TRAITS, UnitTraitFlags.BUILDING_MORPH_RESULT)
                                                         .setRequirementScript(requirements)
                                                         .setWireframe(graphics.getWireframe())
@@ -288,7 +306,7 @@ public final class ScrCrossoverMyriarchUtils {
         DatTable weapons = gameData.getWeapons();
         int flyerWeapon = gameData.getUnits().get(UnitsDat.GROUND_WEAPON, ScrUnits.getNativeId(BASE_TYPE));
 
-        return gameData.getAddedUnitTypes().addWeapon(new ScrAddedWeapon.Builder(new WeaponType(NAME + " Fire Breath"),
+        return gameData.getAddedUnitTypes().addWeapon(new ScrAddedWeapon.Builder(new WeaponType(WEAPON_ID),
                                                                                  ScrWeapons.getTypes().indexOf(BASE_WEAPON), weapons)
                                                               .setValue(WeaponsDat.TARGET_FLAGS, WeaponTargetFlags.AIR | WeaponTargetFlags.GROUND)
                                                               .setValue(WeaponsDat.MAXIMUM_RANGE, WEAPON_RANGE)

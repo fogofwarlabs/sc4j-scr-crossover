@@ -1,7 +1,6 @@
 package org.fogofwarlabs.sc4j.scrcrossover;
 
 import org.fogofwarlabs.sc4j.base.exception.Exceptions;
-import org.fogofwarlabs.sc4j.engine.mod.loading.ModClassLoader;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.Assertions;
@@ -11,14 +10,147 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.Executable;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.net.URL;
+import java.net.URLClassLoader;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Enumeration;
+import java.util.List;
 
 /**
- * Runs the classes of one built mod jar in its own {@link ModClassLoader}, as the runtime loads a mod. The mod's classes share only the
- * engine's types with the test, so the test reaches the mod's own public API by reflection: by class name, member name and the arguments,
- * whose count and types select the public method or constructor.
+ * Runs the classes of one built mod jar in its own mod class loader, as the runtime loads a mod: the platform and engine packages come only
+ * from the test's class loader, every other class and resource from the jar first. The mod's classes share only the engine's types with the
+ * test, so the test reaches the mod's own public API by reflection: by class name, member name and the arguments, whose count and types select
+ * the public method or constructor.
  */
 final class ModJarScenario implements AutoCloseable {
+    /**
+     * The package prefixes of the platform, which only the test's class loader provides.
+     */
+    private static final @NotNull List<@NotNull String> PLATFORM_PACKAGES = List.of("java.", "javax.", "jdk.", "sun.", "com.sun.",
+                                                                                    "org.jetbrains.annotations.");
+    /**
+     * The package prefix of SC4J: its packages other than the mods' own are the engine's, which only the test's class loader provides.
+     */
+    private static final @NotNull String SC4J_PACKAGE = "org.fogofwarlabs.sc4j.";
+    /**
+     * The package prefixes of the classes a mod jar holds: the SC:R mod's and the crossover's own.
+     */
+    private static final @NotNull List<@NotNull String> MOD_PACKAGES = List.of("org.fogofwarlabs.sc4j.scr.", "org.fogofwarlabs.sc4j.scrcrossover.");
+    private static final @NotNull String CLASS_LOADER_NAME_PREFIX = "mod:";
+    private static final char PACKAGE_SEPARATOR = '.';
+    private static final char RESOURCE_SEPARATOR = '/';
+
+    /**
+     * Loads the classes and resources of one mod jar: a class or resource of a shared package ({@link #isShared}) comes only from the parent,
+     * any other from the jar first and then from the parent.
+     */
+    private static final class ModJarClassLoader extends URLClassLoader {
+        static {
+            registerAsParallelCapable();
+        }
+
+        private static boolean isSharedResource(@NotNull String name) {
+            return isShared(name.replace(RESOURCE_SEPARATOR, PACKAGE_SEPARATOR));
+        }
+
+
+        private ModJarClassLoader(@NotNull String modId, @NotNull URL jar, @NotNull ClassLoader parent) {
+            super(CLASS_LOADER_NAME_PREFIX + modId, new URL[]{jar}, parent);
+        }
+
+        /**
+         * Loads the class with the specified binary name.
+         *
+         * @param name    the binary name of the class
+         * @param resolve if {@code true} then resolve the class
+         * @return the resulting {@code Class} object
+         * @throws ClassNotFoundException if the class could not be found
+         * @implSpec A class of a shared package is loaded by the parent only; any other class is looked up in the mod jar first and then in
+         *         the parent.
+         */
+        @Override
+        protected @NotNull Class<?> loadClass(@NotNull String name, boolean resolve) throws ClassNotFoundException {
+            synchronized (this.getClassLoadingLock(name)) {
+                Class<?> loaded = this.findLoadedClass(name);
+
+                if (loaded == null) {
+                    loaded = isShared(name) ? this.getParent().loadClass(name) : this.loadJarFirst(name);
+                }
+
+                if (resolve) {
+                    this.resolveClass(loaded);
+                }
+
+                return loaded;
+            }
+        }
+
+        /**
+         * Finds the resource with the given name.
+         *
+         * @param name the resource name
+         * @return a {@code URL} object for reading the resource; {@code null} if the resource could not be found
+         * @implSpec A resource of a shared package comes from the parent only; any other resource is looked up in the mod jar first and
+         *         then in the parent.
+         */
+        @Override
+        public @Nullable URL getResource(@NotNull String name) {
+            if (isSharedResource(name)) {
+                return this.getParent().getResource(name);
+            }
+
+            URL found = this.findResource(name);
+
+            return found != null ? found : this.getParent().getResource(name);
+        }
+
+        /**
+         * Finds all the resources with the given name.
+         *
+         * @param name the resource name
+         * @return an enumeration of {@link URL} objects for the resource
+         * @throws IOException if I/O errors occur
+         * @implSpec A resource of a shared package comes from the parent only; otherwise the mod jar's resources come first, followed by
+         *         the parent's.
+         */
+        @Override
+        public @NotNull Enumeration<URL> getResources(@NotNull String name) throws IOException {
+            if (isSharedResource(name)) {
+                return this.getParent().getResources(name);
+            }
+
+            List<URL> resources = new ArrayList<>(Collections.list(this.findResources(name)));
+
+            resources.addAll(Collections.list(this.getParent().getResources(name)));
+
+            return Collections.enumeration(resources);
+        }
+
+        private @NotNull Class<?> loadJarFirst(@NotNull String name) throws ClassNotFoundException {
+            try {
+                return this.findClass(name);
+            } catch (ClassNotFoundException exception) {
+                return this.getParent().loadClass(name);
+            }
+        }
+    }
+
+    /**
+     * Checks whether a class belongs to a package that a mod class loader takes only from its parent: the platform's and the engine's.
+     *
+     * @param className the binary class name
+     * @return {@code true} if only the parent may provide the class, {@code false} otherwise
+     */
+    static boolean isShared(@NotNull String className) {
+        if (PLATFORM_PACKAGES.stream().anyMatch(className::startsWith)) {
+            return true;
+        }
+
+        return className.startsWith(SC4J_PACKAGE) && MOD_PACKAGES.stream().noneMatch(className::startsWith);
+    }
+
     /**
      * Checks a result that must exist.
      *
@@ -83,7 +215,7 @@ final class ModJarScenario implements AutoCloseable {
     }
 
 
-    private final @NotNull ModClassLoader loader;
+    private final @NotNull ModJarClassLoader loader;
 
     /**
      * Creates a {@link ModJarScenario} instance with a mod class loader of the jar under the test's class loader.
@@ -93,7 +225,7 @@ final class ModJarScenario implements AutoCloseable {
      * @throws IOException if the jar path is not a valid URL
      */
     ModJarScenario(@NotNull String modId, @NotNull Path jar) throws IOException {
-        this.loader = new ModClassLoader(modId, jar.toUri().toURL(), ModJarScenario.class.getClassLoader());
+        this.loader = new ModJarClassLoader(modId, jar.toUri().toURL(), ModJarScenario.class.getClassLoader());
     }
 
     /**

@@ -1,12 +1,13 @@
 package org.fogofwarlabs.sc4j.scrcrossover;
 
+import org.fogofwarlabs.sc4j.beaconlink.api.*;
 import org.fogofwarlabs.sc4j.beaconlink.client.BeaconLinkClient;
 import org.fogofwarlabs.sc4j.beaconlink.peer.PeerSocket;
 import org.fogofwarlabs.sc4j.beaconlink.test.client.ClientScenario;
 import org.fogofwarlabs.sc4j.engine.mod.identity.ModIdentity;
-import org.fogofwarlabs.sc4j.engine.net.beaconlink.*;
-import org.fogofwarlabs.sc4j.engine.net.lobby.JoinRefusal;
 import org.fogofwarlabs.sc4j.manifest.ManifestException;
+import org.fogofwarlabs.sc4j.net.discovery.FoundRoom;
+import org.fogofwarlabs.sc4j.net.discovery.JoinRefusal;
 import org.fogofwarlabs.sc4j.scr.net.beaconlink.BeaconLinkProvider;
 import org.fogofwarlabs.sc4j.scr.net.discovery.LanRecord;
 import org.fogofwarlabs.sc4j.scr.net.proxy.GameProxySocket;
@@ -30,9 +31,9 @@ final class ScrCrossoverRoomJoinTest {
     /**
      * Searches with another client of the SC:R mod until it lists the host's room.
      */
-    private static @NotNull FoundRoom findRoom(@NotNull ClientScenario link, @NotNull BeaconLinkClient searcher) throws IOException {
+    private static @NotNull FoundRoom<LinkParticipant> findRoom(@NotNull ClientScenario link, @NotNull BeaconLinkClient searcher) throws IOException {
         for (long waited = 0; waited < CONNECT_MILLISECONDS; waited += STEP_MILLISECONDS) {
-            RoomSearch search = searcher.searchRooms();
+            LinkRoomSearch search = searcher.searchRooms();
 
             link.await(search::isComplete, "the SC:R search completes");
 
@@ -47,7 +48,7 @@ final class ScrCrossoverRoomJoinTest {
     }
 
     private static @NotNull BeaconLinkClient openClient(@NotNull ClientScenario link, @NotNull PeerSocket node, @NotNull ModIdentity identity) throws IOException {
-        BeaconLinkClient client = link.openClient(identity, List.of(ClientScenario.listed(node)));
+        BeaconLinkClient client = link.openClient(ParticipantIdentity.of(identity), List.of(ClientScenario.listed(node)));
 
         link.await(() -> client.getObservedAddress() != null, "the client registers");
 
@@ -69,9 +70,9 @@ final class ScrCrossoverRoomJoinTest {
             link.addPollAction(host::update);
             host.setGame(record, host.openGameSocket(GameProxySocket.GAME_PORT).getLocalPort());
 
-            FoundRoom room = findRoom(link, openClient(link, node, scr));
+            FoundRoom<LinkParticipant> room = findRoom(link, openClient(link, node, scr));
             BeaconLinkClient clone = openClient(link, node, crossover);
-            RoomSearch cloneSearch = clone.searchRooms();
+            LinkRoomSearch cloneSearch = clone.searchRooms();
 
             link.await(cloneSearch::isComplete, "the clone's search completes");
 

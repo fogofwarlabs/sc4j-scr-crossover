@@ -10,7 +10,10 @@ import org.junit.jupiter.api.Assertions;
 import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
 import java.nio.file.Path;
-import java.util.*;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * Test code that runs inside the clone of SC:R Crossover ({@link CloneRunScenario}) and checks the SD frames of every art set, registered as a unit
@@ -22,10 +25,9 @@ public final class CloneArtScenario {
      */
     private static final @NotNull List<@NotNull String> ART_SETS = List.of("unity-chan", "myriarch");
     /**
-     * The crossover's art file reader in the jar; the tests compile against the SC:R mod's API only.
+     * The crossover's graphics class in the jar, whose {@code createFiles} creates the art file reader.
      */
-    private static final @NotNull String ART_FILES_CLASS = "org.fogofwarlabs.sc4j.scrcrossover.ScrCrossoverArtFiles";
-    private static final int TILESET_COUNT = 8;
+    private static final @NotNull String UNIT_GRAPHICS_CLASS = "org.fogofwarlabs.sc4j.scrcrossover.ScrCrossoverUnitGraphics";
     private static final int DIRECTIONS = 17;
     private static final int MAXIMUM_GRP_SIZE = 255;
     private static final int FIRST_TEAM_INDEX = 8;
@@ -43,13 +45,7 @@ public final class CloneArtScenario {
      */
     public static void checkSdFrames(@NotNull Path installation) throws Exception {
         try (GameData gameData = GameData.loadFrom(installation)) {
-            List<byte[]> palettes = new ArrayList<>();
-
-            for (int tileset = 0; tileset < TILESET_COUNT; tileset++) {
-                palettes.add(gameData.loadTerrainPalette(tileset));
-            }
-
-            ScrModFiles files = createArtFiles(palettes);
+            ScrModFiles files = createFiles(gameData);
 
             for (String set : ART_SETS) {
                 String graphics = "third-party/" + set + "/graphics/";
@@ -83,17 +79,16 @@ public final class CloneArtScenario {
     }
 
     /**
-     * Creates the crossover's art file reader over the jar's files.
+     * Creates the crossover's art file reader over the jar's files with the jar's {@code ScrCrossoverUnitGraphics.createFiles}.
      */
-    private static @NotNull ScrModFiles createArtFiles(@NotNull List<byte @NotNull []> palettes) throws ReflectiveOperationException {
+    private static @NotNull ScrModFiles createFiles(@NotNull GameData gameData) throws Exception {
         ClassLoader loader = CloneArtScenario.class.getClassLoader();
 
         try {
-            return (ScrModFiles) Class.forName(ART_FILES_CLASS, true, loader).getConstructor(ScrModFiles.class, List.class)
-                                      .newInstance(ScrModFiles.of(loader), palettes);
+            return (ScrModFiles) Class.forName(UNIT_GRAPHICS_CLASS, true, loader).getMethod("createFiles", GameData.class).invoke(null, gameData);
         } catch (InvocationTargetException exception) {
-            if (exception.getCause() instanceof RuntimeException runtime) {
-                throw runtime;
+            if (exception.getCause() instanceof Exception cause) {
+                throw cause;
             }
 
             throw exception;

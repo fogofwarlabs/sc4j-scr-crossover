@@ -56,22 +56,27 @@ public enum ScrCrossoverArtSet {
 
 
     private final @NotNull String name;
+
     private final int sdCanvasSize;
     private final int groundOffset;
     private final int shadowOffset;
     private final int selectionCircleOffset;
+
     private final AssetResolver.@NotNull AssetSet bakedQuality;
     private final boolean unit;
 
-    ScrCrossoverArtSet(@NotNull String name, int sdCanvasSize, int groundOffset, int shadowOffset, int selectionCircleOffset,
+    ScrCrossoverArtSet(@NotNull String name,
+                       int sdCanvasSize, int groundOffset, int shadowOffset, int selectionCircleOffset,
                        AssetResolver.@NotNull AssetSet bakedQuality, boolean unit) {
-        this.name                  = name;
+        this.name = name;
+
         this.sdCanvasSize          = sdCanvasSize;
         this.groundOffset          = groundOffset;
         this.shadowOffset          = shadowOffset;
         this.selectionCircleOffset = selectionCircleOffset;
-        this.bakedQuality          = bakedQuality;
-        this.unit                  = unit;
+
+        this.bakedQuality = bakedQuality;
+        this.unit         = unit;
     }
 
     /**

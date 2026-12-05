@@ -60,6 +60,7 @@ public final class CloneZergPlayer {
     private final @NotNull LiveGame live;
     private final @NotNull ReplayRuntime runtime;
     private final @NotNull Game game;
+
     private final int player;
 
     /**
@@ -72,7 +73,8 @@ public final class CloneZergPlayer {
         this.live    = live;
         this.runtime = runtime;
         this.game    = runtime.getGame();
-        this.player  = live.getLocalPlayer();
+
+        this.player = live.getLocalPlayer();
     }
 
     /**

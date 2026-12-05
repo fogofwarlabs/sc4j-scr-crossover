@@ -4,6 +4,11 @@ import org.fogofwarlabs.sc4j.base.exception.IgnoreException;
 import org.fogofwarlabs.sc4j.engine.client.host.ClientHost;
 import org.fogofwarlabs.sc4j.engine.client.host.HostWindow;
 import org.fogofwarlabs.sc4j.engine.client.host.WindowSettings;
+import org.fogofwarlabs.sc4j.engine.client.lwjgl.LwjglPlatform;
+import org.fogofwarlabs.sc4j.engine.client.render.GraphicsDevice;
+import org.fogofwarlabs.sc4j.engine.client.render.RenderTarget;
+import org.fogofwarlabs.sc4j.engine.client.video.VideoDecoder;
+import org.fogofwarlabs.sc4j.engine.content.registry.ContentDefinition;
 import org.fogofwarlabs.sc4j.scr.client.world.ScrGameView;
 import org.fogofwarlabs.sc4j.scr.client.world.WorldSceneExtraction;
 import org.fogofwarlabs.sc4j.scr.content.ScrAddedGraphics;
@@ -37,10 +42,11 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import static org.lwjgl.opengl.GL33C.*;
+import static org.lwjgl.opengl.GL33C.GL_NO_ERROR;
+import static org.lwjgl.opengl.GL33C.glGetError;
 
 /**
- * Draws sample sheets of an added unit of SC:R Crossover inside the clone ({@link CloneRunScenario}) in a hidden OpenGL context: every animation
+ * Draws sample sheets of an added unit of SC:R Crossover inside the clone ({@link CloneRunScenario}) in a hidden window: every animation
  * (rows idle, walk, attack at its action frame, death) in five facings (south, south-east, east, north and the mirrored west), each with its shadow,
  * beside native units (Unity-chan: a Terran Marine and Terran Goliath; the Myriarch: a Zerg Hive), in the SD renderer, the HD renderer and the HD
  * renderer with lighting, for two player colors. It checks that the unit draws, that its team color follows the player color in each mode and
@@ -126,22 +132,30 @@ public final class CloneRenderScenario {
      * The animation of an image's script that creates its shadow image.
      */
     private static final int INIT_ANIMATION = 0;
+    /**
+     * The color target of the window, which a drawn cell is read from.
+     */
+    private static final int WINDOW_COLOR_TARGET = 0;
 
     /**
      * The images and layout of a sample sheet.
      */
     private static final class Sheet {
         private final @NotNull String name;
+
         private final int cell;
         private final int @NotNull [] rowFrameSets;
+
         private final int mainImage;
         private final int shadowImage;
         private final int shadowOffset;
+
         /**
          * The overlay image drawn on the row {@link #MYRIARCH_FIRE_ROW} ({@link #NO_OVERLAY} for none) and its offset for each facing column.
          */
         private final int overlayImage;
         private final int @NotNull [] @NotNull [] overlayOffsets;
+
         /**
          * The frame the native units are drawn with: facing south ({@code 16}) for a unit, {@code 0} for a building.
          */
@@ -151,18 +165,25 @@ public final class CloneRenderScenario {
          */
         private final int @NotNull [] @NotNull [] nativeImages;
 
-        private Sheet(@NotNull String name, int cell, int @NotNull [] rowFrameSets, int mainImage, int shadowImage, int shadowOffset,
-                      int overlayImage, int @NotNull [] @NotNull [] overlayOffsets, int nativeFrame, int @NotNull [] @NotNull ... nativeImages) {
-            this.name           = name;
-            this.cell           = cell;
-            this.rowFrameSets   = rowFrameSets;
-            this.mainImage      = mainImage;
-            this.shadowImage    = shadowImage;
-            this.shadowOffset   = shadowOffset;
+        private Sheet(@NotNull String name,
+                      int cell, int @NotNull [] rowFrameSets,
+                      int mainImage, int shadowImage, int shadowOffset,
+                      int overlayImage, int @NotNull [] @NotNull [] overlayOffsets,
+                      int nativeFrame, int @NotNull [] @NotNull ... nativeImages) {
+            this.name = name;
+
+            this.cell         = cell;
+            this.rowFrameSets = rowFrameSets;
+
+            this.mainImage    = mainImage;
+            this.shadowImage  = shadowImage;
+            this.shadowOffset = shadowOffset;
+
             this.overlayImage   = overlayImage;
             this.overlayOffsets = overlayOffsets;
-            this.nativeFrame    = nativeFrame;
-            this.nativeImages   = nativeImages;
+
+            this.nativeFrame  = nativeFrame;
+            this.nativeImages = nativeImages;
         }
 
         private int getColumns() {
@@ -198,11 +219,10 @@ public final class CloneRenderScenario {
         }
 
         /**
-         * Draws the sheet cell by cell (a hidden window larger than the screen keeps only the part of its framebuffer on the screen) and
-         * returns its pixels, rows from the bottom up.
+         * Draws the sheet cell by cell and returns its pixels, rows top first.
          */
-        private int @NotNull [] draw(@NotNull WorldRenderer world, @NotNull SceneRenderer scene, int scale, @NotNull ByteBuffer pixels, int player,
-                                     boolean unit) throws IOException {
+        private int @NotNull [] draw(@NotNull WorldRenderer world, @NotNull SceneRenderer scene, int scale, @NotNull ByteBuffer pixels,
+                                     int player, boolean unit) throws IOException {
             int width = this.getWidth() * scale;
             int height = this.getHeight() * scale;
             int rows = this.rowFrameSets.length;
@@ -212,11 +232,11 @@ public final class CloneRenderScenario {
             for (int row = 0; row < rows; row++) {
                 for (int column = 0; column < this.getColumns(); column++) {
                     this.drawCell(world, scene, scale, player, unit, column, row);
-                    glReadPixels(0, 0, tile, tile, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+                    readCell(world, tile, pixels);
 
                     for (int y = 0; y < tile; y++) {
                         for (int x = 0; x < tile; x++) {
-                            result[((rows - 1 - row) * tile + y) * width + column * tile + x] = pixels.getInt((y * tile + x) * OverlayPass.RGBA_BYTES);
+                            result[(row * tile + y) * width + column * tile + x] = pixels.getInt((y * tile + x) * OverlayPass.RGBA_BYTES);
                         }
                     }
                 }
@@ -228,11 +248,11 @@ public final class CloneRenderScenario {
         /**
          * Draws the whole sheet with the camera on one cell.
          */
-        private void drawCell(@NotNull WorldRenderer world, @NotNull SceneRenderer scene, int scale, int player, boolean unit, int cellColumn,
-                              int cellRow) throws IOException {
+        private void drawCell(@NotNull WorldRenderer world, @NotNull SceneRenderer scene, int scale, int player, boolean unit,
+                              int cellColumn, int cellRow) throws IOException {
             int tile = this.cell * scale;
 
-            world.beginFrame(tile, tile, tile, tile, cellColumn * this.cell, cellRow * this.cell, scale);
+            beginCellFrame(world, tile, cellColumn * this.cell, cellRow * this.cell, scale);
 
             try {
                 scene.drawTerrain(index -> TILE);
@@ -280,13 +300,12 @@ public final class CloneRenderScenario {
     private static void drawSamples(@NotNull Path installation, @NotNull Path output, boolean myriarch) throws IOException {
         int cell = myriarch ? MYRIARCH_CELL : UNITY_CHAN_CELL;
 
-        try (ClientHost host = ClientHost.initialize()) {
-            HostWindow window = host.createWindow(WindowSettings.builder("SC:R Crossover unit samples", cell * HD_PIXEL_SCALE,
-                                                                         cell * HD_PIXEL_SCALE).build());
+        try (ClientHost host = new LwjglPlatform(VideoDecoder.NONE).createHost()) {
+            HostWindow window = host.createWindow(WindowSettings.builder("SC:R Crossover unit samples",
+                                                                         cell * HD_PIXEL_SCALE, cell * HD_PIXEL_SCALE).build());
 
-            window.makeContextCurrent();
-            host.createCapabilities();
-            drawSheets(installation, output, myriarch);
+            drawSheets(window.getGraphicsDevice(), installation, output, myriarch);
+
             Assertions.assertEquals(GL_NO_ERROR, glGetError());
         }
     }
@@ -302,17 +321,18 @@ public final class CloneRenderScenario {
         drawSamples(installation, output, true);
     }
 
-    private static void drawSheets(@NotNull Path installation, @NotNull Path output, boolean myriarch) throws IOException {
+    private static void drawSheets(@NotNull GraphicsDevice device, @NotNull Path installation, @NotNull Path output, boolean myriarch) throws IOException {
         int[] tiles = new int[MAP_TILES * MAP_TILES];
 
         Arrays.fill(tiles, TILE);
 
         try (CascStorage storage = CascStorage.open(installation); GameData gameData = GameData.loadFrom(installation);
-             WorldRenderer world = new WorldRenderer()) {
+             WorldRenderer world = new WorldRenderer(device)) {
             // A started game builds the game definition, which closes the registration of the added graphics.
             RunningGameScenario.start(gameData);
 
             ScrAddedGraphics graphics = gameData.getAddedGraphics();
+            ContentDefinition content = gameData.getGameDefinition().getContentDefinition();
             int shadowImage = ScrAddedGraphics.FIRST_IMAGE_ID + (myriarch ? MYRIARCH_IMAGES : 0);
             int mainImage = shadowImage + 1;
             int marineImage = findImage(gameData, ScrUnitIds.TERRAN_MARINE);
@@ -327,26 +347,31 @@ public final class CloneRenderScenario {
                 fireOffsets[column] = new int[]{(short) offset, offset >> Short.SIZE};
             }
 
-            Sheet sheet = myriarch ? new Sheet("myriarch", MYRIARCH_CELL, MYRIARCH_ROW_FRAME_SETS, mainImage, shadowImage,
-                                               MYRIARCH_SHADOW_OFFSET, ScrAddedGraphics.FIRST_IMAGE_ID + FIRE_IMAGE, fireOffsets, 0,
-                                               new int[]{NO_SHADOW, findImage(gameData, ScrUnitIds.ZERG_HIVE)})
-                                   : new Sheet("unitychan", UNITY_CHAN_CELL, UNITY_CHAN_ROW_FRAME_SETS, mainImage, shadowImage,
-                                               UNITY_CHAN_SHADOW_OFFSET, NO_OVERLAY, new int[0][], DIRECTIONS - 1,
-                                               new int[]{findShadowImage(gameData, marineImage), marineImage},
+            Sheet sheet = myriarch ? new Sheet("myriarch",
+                                               MYRIARCH_CELL, MYRIARCH_ROW_FRAME_SETS,
+                                               mainImage, shadowImage, MYRIARCH_SHADOW_OFFSET,
+                                               ScrAddedGraphics.FIRST_IMAGE_ID + FIRE_IMAGE, fireOffsets,
+                                               0, new int[]{NO_SHADOW, findImage(gameData, ScrUnitIds.ZERG_HIVE)})
+                                   : new Sheet("unitychan",
+                                               UNITY_CHAN_CELL, UNITY_CHAN_ROW_FRAME_SETS,
+                                               mainImage, shadowImage, UNITY_CHAN_SHADOW_OFFSET,
+                                               NO_OVERLAY, new int[0][],
+                                               DIRECTIONS - 1, new int[]{findShadowImage(gameData, marineImage), marineImage},
                                                new int[]{findShadowImage(gameData, goliathImage), goliathImage,
                                                          findImage(gameData, ScrUnitIds.TERRAN_GOLIATH_TURRET)});
             ByteBuffer pixels = MemoryUtil.memAlloc(sheet.cell * HD_PIXEL_SCALE * sheet.cell * HD_PIXEL_SCALE * OverlayPass.RGBA_BYTES);
 
             Assertions.assertTrue(graphics.containsImage(mainImage));
-            world.loadMap(ScrResourceProvider.borrow(storage, graphics), JUNGLE_TILESET, MAP_TILES, MAP_TILES, tiles);
+
+            world.loadMap(ScrResourceProvider.borrow(storage, graphics), content, JUNGLE_TILESET, MAP_TILES, MAP_TILES, tiles);
 
             try {
                 try (ClassicSceneRenderer scene = new ClassicSceneRenderer(world, ScrResourceProvider.borrow(storage, graphics), JUNGLE_TILESET)) {
                     sheet.check(world, scene, 1, pixels, output, "sd");
                 }
 
-                HdSceneRenderer scene = new HdSceneRenderer(world, HdRenderAssets.load(ScrResourceProvider.borrow(storage, graphics), JUNGLE_TILESET,
-                                                                                       HdRenderAssets.Quality.HD));
+                HdSceneRenderer scene = new HdSceneRenderer(world, HdRenderAssets.load(ScrResourceProvider.borrow(storage, graphics), content,
+                                                                                       JUNGLE_TILESET, HdRenderAssets.Quality.HD));
 
                 try {
                     world.setRenderScaleLimit(HdRenderAssets.Quality.HD.getScale());
@@ -381,22 +406,19 @@ public final class CloneRenderScenario {
      * @throws IOException if the installation or the crossover's graphics cannot be read, or a sheet cannot be written
      */
     public static void drawDirections(@NotNull Path installation, @NotNull Path output) throws IOException {
-        try (ClientHost host = ClientHost.initialize()) {
-            HostWindow window = host.createWindow(WindowSettings.builder("SC:R Crossover directions", MYRIARCH_CELL * HD2_PIXEL_SCALE,
-                                                                         MYRIARCH_CELL * HD2_PIXEL_SCALE).build());
-
-            window.makeContextCurrent();
-            host.createCapabilities();
-
+        try (ClientHost host = new LwjglPlatform(VideoDecoder.NONE).createHost()) {
+            HostWindow window = host.createWindow(WindowSettings.builder("SC:R Crossover directions",
+                                                                         MYRIARCH_CELL * HD2_PIXEL_SCALE, MYRIARCH_CELL * HD2_PIXEL_SCALE).build());
             int[] tiles = new int[MAP_TILES * MAP_TILES];
 
             Arrays.fill(tiles, TILE);
 
             try (CascStorage storage = CascStorage.open(installation); GameData gameData = GameData.loadFrom(installation);
-                 WorldRenderer world = new WorldRenderer()) {
+                 WorldRenderer world = new WorldRenderer(window.getGraphicsDevice())) {
                 RunningGameScenario.start(gameData);
 
                 ScrAddedGraphics graphics = gameData.getAddedGraphics();
+                ContentDefinition content = gameData.getGameDefinition().getContentDefinition();
                 int ultraliskImage = findImage(gameData, ScrUnitIds.ZERG_ULTRALISK);
                 int[][] rows = new int[DIRECTION_SHEET_FRAME_SETS.length + 1][];
 
@@ -410,7 +432,7 @@ public final class CloneRenderScenario {
 
                 ByteBuffer pixels = MemoryUtil.memAlloc(MYRIARCH_CELL * HD2_PIXEL_SCALE * MYRIARCH_CELL * HD2_PIXEL_SCALE * OverlayPass.RGBA_BYTES);
 
-                world.loadMap(ScrResourceProvider.borrow(storage, graphics), JUNGLE_TILESET, MAP_TILES, MAP_TILES, tiles);
+                world.loadMap(ScrResourceProvider.borrow(storage, graphics), content, JUNGLE_TILESET, MAP_TILES, MAP_TILES, tiles);
 
                 try {
                     try (ClassicSceneRenderer scene = new ClassicSceneRenderer(world, ScrResourceProvider.borrow(storage, graphics),
@@ -418,8 +440,8 @@ public final class CloneRenderScenario {
                         writeDirections(world, scene, 1, pixels, rows, output.resolve("myriarch-directions-sd.png"));
                     }
 
-                    HdSceneRenderer scene = new HdSceneRenderer(world, HdRenderAssets.load(ScrResourceProvider.borrow(storage, graphics), JUNGLE_TILESET,
-                                                                                           HdRenderAssets.Quality.HD2));
+                    HdSceneRenderer scene = new HdSceneRenderer(world, HdRenderAssets.load(ScrResourceProvider.borrow(storage, graphics), content,
+                                                                                           JUNGLE_TILESET, HdRenderAssets.Quality.HD2));
 
                     try {
                         world.setRenderScaleLimit(HdRenderAssets.Quality.HD2.getScale());
@@ -451,21 +473,21 @@ public final class CloneRenderScenario {
      * @throws IOException if the installation or the crossover's graphics cannot be read, or a sheet cannot be written
      */
     public static void drawWalk(@NotNull Path installation, @NotNull Path output) throws IOException {
-        try (ClientHost host = ClientHost.initialize()) {
-            HostWindow window = host.createWindow(WindowSettings.builder("SC:R Crossover walk", MYRIARCH_CELL * HD_PIXEL_SCALE,
-                                                                         MYRIARCH_CELL * HD_PIXEL_SCALE).build());
+        try (ClientHost host = new LwjglPlatform(VideoDecoder.NONE).createHost()) {
+            HostWindow window = host.createWindow(WindowSettings.builder("SC:R Crossover walk",
+                                                                         MYRIARCH_CELL * HD_PIXEL_SCALE, MYRIARCH_CELL * HD_PIXEL_SCALE).build());
+            GraphicsDevice device = window.getGraphicsDevice();
 
-            window.makeContextCurrent();
-            host.createCapabilities();
-            drawWalkSheet(installation, output, false);
-            drawWalkSheet(installation, output, true);
+            drawWalkSheet(device, installation, output, false);
+            drawWalkSheet(device, installation, output, true);
+
             Assertions.assertEquals(GL_NO_ERROR, glGetError());
         }
     }
 
-    private static void drawWalkSheet(@NotNull Path installation, @NotNull Path output, boolean hd) throws IOException {
+    private static void drawWalkSheet(@NotNull GraphicsDevice device, @NotNull Path installation, @NotNull Path output, boolean hd) throws IOException {
         try (CascStorage storage = CascStorage.open(installation); GameData gameData = GameData.loadFrom(installation);
-             WorldRenderer world = new WorldRenderer()) {
+             WorldRenderer world = new WorldRenderer(device)) {
             CloneZergPlayer zerg = CloneMorphScenario.start(gameData, installation);
             Unit myriarch = CloneMorphScenario.morphToHive(zerg);
             int startX = myriarch.getPositionX();
@@ -476,6 +498,7 @@ public final class CloneRenderScenario {
 
             GameMap map = zerg.getGame().getMap();
             ScrResourceProvider resources = ScrResourceProvider.borrow(storage, gameData.getAddedGraphics());
+            ContentDefinition content = gameData.getGameDefinition().getContentDefinition();
             int scale = hd ? HD_PIXEL_SCALE : 1;
             int tile = MYRIARCH_CELL * scale;
             int width = WALK_CELLS * tile;
@@ -484,10 +507,11 @@ public final class CloneRenderScenario {
             SceneRenderer scene;
             Runnable closeScene;
 
-            world.loadMap(resources, map.getTileset(), map.getWidth(), map.getHeight(), map.copyTileIdentifiersForRendering());
+            world.loadMap(resources, content, map.getTileset(), map.getWidth(), map.getHeight(), copyTileIds(map));
 
             if (hd) {
-                HdSceneRenderer hdScene = new HdSceneRenderer(world, HdRenderAssets.load(resources, map.getTileset(), HdRenderAssets.Quality.HD));
+                HdSceneRenderer hdScene = new HdSceneRenderer(world,
+                                                              HdRenderAssets.load(resources, content, map.getTileset(), HdRenderAssets.Quality.HD));
 
                 scene      = hdScene;
                 closeScene = hdScene::close;
@@ -569,10 +593,10 @@ public final class CloneRenderScenario {
     private static void drawGameCell(@NotNull WorldRenderer world, @NotNull SceneRenderer scene, @NotNull CloneZergPlayer zerg, int scale,
                                      int cameraX, int cameraY, @NotNull ByteBuffer pixels) throws IOException {
         int tile = MYRIARCH_CELL * scale;
-        int[] tiles = zerg.getGame().getMap().copyTileIdentifiersForRendering();
+        int[] tiles = copyTileIds(zerg.getGame().getMap());
         List<String> warnings = new ArrayList<>();
 
-        world.beginFrame(tile, tile, tile, tile, cameraX, cameraY, scale);
+        beginCellFrame(world, tile, cameraX, cameraY, scale);
 
         try {
             scene.drawTerrain(index -> tiles[index]);
@@ -582,7 +606,8 @@ public final class CloneRenderScenario {
             world.endFrame();
         }
 
-        glReadPixels(0, 0, tile, tile, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+        readCell(world, tile, pixels);
+
         Assertions.assertEquals(List.of(), warnings);
     }
 
@@ -599,7 +624,7 @@ public final class CloneRenderScenario {
 
         for (int row = 0; row < rows.length; row++) {
             for (int column = 0; column < DIRECTIONS; column++) {
-                world.beginFrame(tile, tile, tile, tile, column * MYRIARCH_CELL, row * MYRIARCH_CELL, scale);
+                beginCellFrame(world, tile, column * MYRIARCH_CELL, row * MYRIARCH_CELL, scale);
 
                 try {
                     scene.drawTerrain(index -> TILE);
@@ -620,14 +645,14 @@ public final class CloneRenderScenario {
                     world.endFrame();
                 }
 
-                glReadPixels(0, 0, tile, tile, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+                readCell(world, tile, pixels);
 
                 int[] cell = new int[tile * tile];
 
                 for (int y = 0; y < tile; y++) {
                     for (int x = 0; x < tile; x++) {
-                        cell[y * tile + x]                                                      = pixels.getInt((y * tile + x) * OverlayPass.RGBA_BYTES);
-                        sheet[((rows.length - 1 - row) * tile + y) * width + column * tile + x] = cell[y * tile + x];
+                        cell[y * tile + x]                                  = pixels.getInt((y * tile + x) * OverlayPass.RGBA_BYTES);
+                        sheet[(row * tile + y) * width + column * tile + x] = cell[y * tile + x];
                     }
                 }
 
@@ -640,6 +665,35 @@ public final class CloneRenderScenario {
         }
 
         writeSheet(sheet, width, height, file);
+    }
+
+    /**
+     * Begins a world frame on the whole window with the world view in the window's top-left square of a cell.
+     */
+    private static void beginCellFrame(@NotNull WorldRenderer world, int tile, int cameraX, int cameraY, int scale) {
+        RenderTarget window = world.getDevice().getWindowTarget();
+
+        world.beginFrame(window.getWidth(), window.getHeight(), tile, tile, cameraX, cameraY, scale);
+    }
+
+    /**
+     * Reads the window's top-left square of a cell, rows top first.
+     */
+    private static void readCell(@NotNull WorldRenderer world, int tile, @NotNull ByteBuffer pixels) {
+        world.getDevice().getWindowTarget().readPixels(WINDOW_COLOR_TARGET, 0, 0, tile, tile, pixels);
+    }
+
+    /**
+     * Copies the tile IDs of a map, row by row.
+     */
+    private static int @NotNull [] copyTileIds(@NotNull GameMap map) {
+        int[] tiles = new int[map.getTileCount()];
+
+        for (int index = 0; index < tiles.length; index++) {
+            tiles[index] = map.getTileId(index);
+        }
+
+        return tiles;
     }
 
     private static int findImage(@NotNull GameData gameData, int unitType) {
@@ -683,7 +737,7 @@ public final class CloneRenderScenario {
 
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
-                int rgba = sheet[(height - 1 - y) * width + x];
+                int rgba = sheet[y * width + x];
                 int red = rgba & OPAQUE_ALPHA;
                 int green = rgba >>> Byte.SIZE & OPAQUE_ALPHA;
                 int blue = rgba >>> Short.SIZE & OPAQUE_ALPHA;

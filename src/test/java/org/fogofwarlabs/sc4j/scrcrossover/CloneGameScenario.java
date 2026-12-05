@@ -47,9 +47,13 @@ import java.util.*;
  */
 public final class CloneGameScenario {
     /**
-     * The values of the mod class {@code ScrCrossoverUnitUtils}, which the test class path does not hold.
+     * The values of the mod class {@code ScrCrossoverUnitUtils}.
      */
     private static final @NotNull String NAME = "Unity-chan";
+    /**
+     * The name of the unit's content id, which its image's id has and its shadow image's id starts with.
+     */
+    private static final @NotNull String ID_NAME = "unity-chan";
     private static final int HIT_POINTS = 50 << 8;
     private static final int MINERAL_COST = 75;
     private static final int GAS_COST = 25;
@@ -215,12 +219,12 @@ public final class CloneGameScenario {
             for (ScrAddedImage image : graphics.getImages()) {
                 ScrModGraphics files = image.getGraphics();
 
-                if (!image.getType().getDebugName().startsWith(NAME)) {
+                if (!image.getType().getId().getName().startsWith(ID_NAME)) {
                     continue;
                 }
 
                 Assertions.assertNotNull(files);
-                checkFrames(files.loadFrames(), image.getType().getDebugName().equals(NAME));
+                checkFrames(files.loadFrames(), image.getType().getId().getName().equals(ID_NAME));
 
                 for (AssetResolver.AssetSet quality : List.of(AssetResolver.AssetSet.HD, AssetResolver.AssetSet.HD2)) {
                     AnimFile animation = files.readAnimation(quality);
@@ -347,14 +351,14 @@ public final class CloneGameScenario {
         ReplayRuntime runtime = RunningGameScenario.createRuntime(replay, gameData);
         List<Long> hashes = new ArrayList<>();
 
-        runtime.start(0, 0);
+        runtime.start(0);
 
         Game game = runtime.getGame();
 
         while (game.getCurrentFrame() < lastFrame) {
-            Assertions.assertTrue(runtime.step(0, game.getCurrentFrame() * runtime.getFrameDuration()));
+            Assertions.assertTrue(runtime.step(0));
 
-            hashes.add(game.computeStateHash());
+            hashes.add(game.getEngineGame().computeStateHash());
         }
 
         runtimes.add(runtime);
@@ -582,10 +586,10 @@ public final class CloneGameScenario {
                 });
 
                 for (int frame = 0; frame < WAVE_FRAMES; frame++) {
-                    Assertions.assertTrue(runtime.step(0, game.getCurrentFrame() * runtime.getFrameDuration()));
+                    Assertions.assertTrue(runtime.step(0));
                     Assertions.assertNull(runtime.getFailure());
 
-                    hashes.add(game.computeStateHash());
+                    hashes.add(game.getEngineGame().computeStateHash());
                 }
             }
 
@@ -649,7 +653,7 @@ public final class CloneGameScenario {
                 });
 
                 for (int frame = 0; frame < WAVE_FRAMES; frame++) {
-                    boolean running = runtime.step(0, game.getCurrentFrame() * runtime.getFrameDuration());
+                    boolean running = runtime.step(0);
 
                     Assertions.assertNull(runtime.getFailure());
 
@@ -657,7 +661,7 @@ public final class CloneGameScenario {
                         break waves;
                     }
 
-                    hashes.add(game.computeStateHash());
+                    hashes.add(game.getEngineGame().computeStateHash());
                 }
             }
 
@@ -704,7 +708,7 @@ public final class CloneGameScenario {
         Game game = runtime.getGame();
 
         for (int frame = 0; frame < frames; frame++) {
-            Assertions.assertTrue(runtime.step(0, game.getCurrentFrame() * runtime.getFrameDuration()));
+            Assertions.assertTrue(runtime.step(0));
 
             for (Unit unit : units) {
                 Sprite sprite = unit.getSpriteOrNull();
@@ -743,7 +747,7 @@ public final class CloneGameScenario {
                 mirrored.add((image.getFlags() & SpriteImage.FLAG_HORIZONTALLY_FLIPPED) != 0);
             }
 
-            Assertions.assertTrue(runtime.step(0, game.getCurrentFrame() * runtime.getFrameDuration()));
+            Assertions.assertTrue(runtime.step(0));
         }
     }
 

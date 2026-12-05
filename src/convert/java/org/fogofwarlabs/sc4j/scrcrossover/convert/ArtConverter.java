@@ -137,11 +137,13 @@ public final class ArtConverter {
      */
     private static final class CanvasFrame {
         private final @NotNull Map<@NotNull String, @NotNull RgbaImage> layers;
+
         private final int canvasX;
         private final int canvasY;
 
         private CanvasFrame(@NotNull Map<@NotNull String, @NotNull RgbaImage> layers, int canvasX, int canvasY) {
-            this.layers  = layers;
+            this.layers = layers;
+
             this.canvasX = canvasX;
             this.canvasY = canvasY;
         }
@@ -323,6 +325,7 @@ public final class ArtConverter {
      * The alignment of every baked frame's box and atlas position, in baked texels: one compressed block of the HD2 texture.
      */
     private final int frameAlignment;
+
     private final int canvasUnits;
     private final int groundXUnits;
     private final int groundYUnits;
@@ -336,6 +339,7 @@ public final class ArtConverter {
         this.bakedScale         = set.getBakedQuality().getScale();
         this.unitsPerBakedTexel = ImageFileWriterUtils.ANIM_UNIT_SCALE / this.bakedScale;
         this.frameAlignment     = BLOCK_SIZE * this.bakedScale / HD2_SCALE;
+
         this.canvasUnits        = set.getSdCanvasSize() * ImageFileWriterUtils.ANIM_UNIT_SCALE;
         this.groundXUnits       = this.canvasUnits / 2;
         this.groundYUnits       = this.canvasUnits / 2 + set.getGroundOffset() * ImageFileWriterUtils.ANIM_UNIT_SCALE;

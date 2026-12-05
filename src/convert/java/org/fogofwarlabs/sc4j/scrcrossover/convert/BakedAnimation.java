@@ -73,7 +73,8 @@ final class BakedAnimation {
                 throw Exceptions.newIOException("The animation {0} has no frame size or pivot.", name);
             }
 
-            animations.add(new BakedAnimation(name, readInteger(fields, FRAME_COUNT_FIELD), size[0], size[1], pivot[0], pivot[1],
+            animations.add(new BakedAnimation(name, readInteger(fields, FRAME_COUNT_FIELD),
+                                              size[0], size[1], pivot[0], pivot[1],
                                               readIntegers(fields, PLAY_ORDER_FIELD), readIntegers(fields, DURATION_FIELD),
                                               Boolean.TRUE.equals(fields.get(LOOP_FIELD)), Boolean.TRUE.equals(fields.get(HOLD_LAST_FRAME_FIELD)),
                                               readOptionalIntegers(fields, EMISSIVE_FRAMES_FIELD),
@@ -134,10 +135,12 @@ final class BakedAnimation {
     private final int @NotNull [] durations;
     private final boolean loop;
     private final boolean holdLastFrame;
+
     private final int @NotNull [] emissiveFrames;
     private final int @NotNull [] actionFrames;
 
-    private BakedAnimation(@NotNull String name, int frameCount, int frameWidth, int frameHeight, int pivotX, int pivotY,
+    private BakedAnimation(@NotNull String name, int frameCount,
+                           int frameWidth, int frameHeight, int pivotX, int pivotY,
                            int @NotNull [] playOrder, int @NotNull [] durations, boolean loop, boolean holdLastFrame,
                            int @NotNull [] emissiveFrames, int @NotNull [] actionFrames) throws IOException {
         if (frameCount == 0 || durations.length != frameCount) {
@@ -152,10 +155,11 @@ final class BakedAnimation {
         this.pivotX      = pivotX;
         this.pivotY      = pivotY;
 
-        this.playOrder      = playOrder;
-        this.durations      = durations;
-        this.loop           = loop;
-        this.holdLastFrame  = holdLastFrame;
+        this.playOrder     = playOrder;
+        this.durations     = durations;
+        this.loop          = loop;
+        this.holdLastFrame = holdLastFrame;
+
         this.emissiveFrames = emissiveFrames;
         this.actionFrames   = actionFrames;
     }

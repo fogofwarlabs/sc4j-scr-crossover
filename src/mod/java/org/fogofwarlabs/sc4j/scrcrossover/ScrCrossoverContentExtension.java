@@ -14,6 +14,11 @@ import java.io.IOException;
  */
 public final class ScrCrossoverContentExtension implements ScrContentExtension {
     /**
+     * The namespace of the content ids of the crossover's added entries, the crossover's mod id.
+     */
+    public static final @NotNull String NAMESPACE = "scr-crossover";
+
+    /**
      * Creates a {@link ScrCrossoverContentExtension} instance.
      */
     public ScrCrossoverContentExtension() {
@@ -39,7 +44,8 @@ public final class ScrCrossoverContentExtension implements ScrContentExtension {
     /**
      * Extends a game's own tables right after the game is created over its copy of the installed tables, before a Use Map Settings map
      * writes its unit, upgrade and technology settings, so such a map's own values still replace the values written here. Every game, live
-     * or replay, passes here.
+     * or replay, passes here, also the game a saved game is loaded into, so the values written here also hold for the data a saved game does
+     * not hold, such as the sightless mark of a unit type ({@link org.fogofwarlabs.sc4j.scr.data.type.ScrUnitTypeView#setSightless}).
      *
      * @param game the game's own data
      */

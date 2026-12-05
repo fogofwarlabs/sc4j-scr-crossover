@@ -1,10 +1,11 @@
 package org.fogofwarlabs.sc4j.scrcrossover;
 
 import org.fogofwarlabs.sc4j.base.exception.Exceptions;
-import org.fogofwarlabs.sc4j.engine.content.type.ImageType;
+import org.fogofwarlabs.sc4j.engine.content.type.ContentId;
 import org.fogofwarlabs.sc4j.engine.content.type.MotionProfile;
-import org.fogofwarlabs.sc4j.engine.content.type.SpriteType;
 import org.fogofwarlabs.sc4j.engine.content.type.UnitType;
+import org.fogofwarlabs.sc4j.engine.content.type.VisualType;
+import org.fogofwarlabs.sc4j.engine.resource.graphics.Palette;
 import org.fogofwarlabs.sc4j.scr.content.*;
 import org.fogofwarlabs.sc4j.scr.data.format.casc.AssetResolver;
 import org.fogofwarlabs.sc4j.scr.data.format.dat.FlingyDat;
@@ -14,7 +15,9 @@ import org.fogofwarlabs.sc4j.scr.data.format.iscript.IscriptCode;
 import org.fogofwarlabs.sc4j.scr.data.format.iscript.IscriptHeader;
 import org.fogofwarlabs.sc4j.scr.data.format.iscript.IscriptInstruction;
 import org.fogofwarlabs.sc4j.scr.data.format.iscript.IscriptOpcodes;
+import org.fogofwarlabs.sc4j.scr.data.format.terrain.TerrainTileset;
 import org.fogofwarlabs.sc4j.scr.data.resource.*;
+import org.fogofwarlabs.sc4j.scr.data.resource.importer.TilesetGraphicsUtils;
 import org.fogofwarlabs.sc4j.scr.data.type.ScrFlingyTypeView;
 import org.fogofwarlabs.sc4j.scr.data.type.ScrImageTypeView;
 import org.fogofwarlabs.sc4j.scr.data.type.constant.UnitTypeFlags;
@@ -54,11 +57,6 @@ public final class ScrCrossoverUnitGraphics {
      */
     public static final int BASE_TOP_SPEED = 0;
 
-    /**
-     * The classic tilesets, whose palettes the SD frames are quantized to.
-     */
-    private static final int TILESET_COUNT = 8;
-
     private static final int ANIMATION_INIT = 0;
     private static final int ANIMATION_DEATH = 1;
     private static final int ANIMATION_GROUND_ATTACK_INIT = 2;
@@ -88,7 +86,7 @@ public final class ScrCrossoverUnitGraphics {
     private static final @NotNull String ATTACK = "attack";
     private static final @NotNull String DEATH = "death";
     private static final @NotNull String LOOP_LABEL = "loop";
-    private static final @NotNull String SHADOW_SUFFIX = " shadow";
+    private static final @NotNull String SHADOW_SUFFIX = "-shadow";
     /**
      * The game frames the last death frame stays before the sprite ends.
      */
@@ -152,10 +150,10 @@ public final class ScrCrossoverUnitGraphics {
      * @throws IOException if the palettes cannot be read
      */
     public static @NotNull ScrModFiles createFiles(@NotNull GameData gameData) throws IOException {
-        List<byte[]> palettes = new ArrayList<>();
+        List<Palette> palettes = new ArrayList<>();
 
-        for (int tileset = 0; tileset < TILESET_COUNT; tileset++) {
-            palettes.add(gameData.loadTerrainPalette(tileset));
+        for (int tileset = 0; tileset < TerrainTileset.TILESET_COUNT; tileset++) {
+            palettes.add(TilesetGraphicsUtils.createPalette(gameData.readInstalledFile(ScrResourceKeys.getTilesetPalettePath(tileset))));
         }
 
         return new ScrCrossoverArtFiles(ScrModFiles.of(ScrCrossoverUnitGraphics.class.getClassLoader()), palettes);
@@ -167,10 +165,9 @@ public final class ScrCrossoverUnitGraphics {
      * @param gameData     the installed data, before its first game copy
      * @param files        the files of the crossover's jar ({@link #createFiles})
      * @param set          the art set
-     * @param name         the unit's name, also the debug name of its entries
+     * @param id           the unit's content id, also the id of its image, sprite and flingy entries; its shadow image's id adds {@value #SHADOW_SUFFIX}
      * @param baseType     the native unit type whose image, script, sprite and shadow image the entries start from
-     * @param flingyType   the native unit type whose flingy entry (speed, acceleration, turning, movement control) the unit's starts from:
-     *                     one moved by its flingy entry for a walk of walk step {@code 0}, one moved by its script otherwise
+     * @param flingyType   the native unit type whose flingy entry (speed, acceleration, turning, movement control) the unit's starts from: one moved by its flingy entry for a walk of walk step {@code 0}, one moved by its script otherwise
      * @param circleType   the native unit type whose selection circle and health bar width the unit's sprite takes
      * @param groundAttack the instructions the ground attack plays at its action frame
      * @param airAttack    the instructions the air attack plays at its action frame
@@ -180,13 +177,15 @@ public final class ScrCrossoverUnitGraphics {
      * @param idleChances  the chances of the idle portrait clips, in percent
      * @return the registered graphics
      * @throws IOException              if the crossover's graphics or the installed scripts cannot be read
-     * @throws IllegalArgumentException if the flingy entry of the flingy type is not moved the way the walk is, or a top speed is given for a walk
-     *                                  that the script moves
+     * @throws IllegalArgumentException if the flingy entry of the flingy type is not moved the way the walk is, or a top speed is given for a walk that the script moves
      */
     public static @NotNull ScrCrossoverUnitGraphics register(@NotNull GameData gameData, @NotNull ScrModFiles files, @NotNull ScrCrossoverArtSet set,
-                                                             @NotNull String name, @NotNull UnitType baseType, @NotNull UnitType flingyType,
-                                                             @NotNull UnitType circleType, @NotNull Attack groundAttack, @NotNull Attack airAttack,
-                                                             @NotNull UnitType voiceType, int walkStep, int topSpeed, int @NotNull [] idleChances) throws IOException {
+                                                             @NotNull ContentId id,
+                                                             @NotNull UnitType baseType, @NotNull UnitType flingyType, @NotNull UnitType circleType,
+                                                             @NotNull Attack groundAttack, @NotNull Attack airAttack,
+                                                             @NotNull UnitType voiceType,
+                                                             int walkStep, int topSpeed,
+                                                             int @NotNull [] idleChances) throws IOException {
         List<ScrCrossoverAnimation> animations = ScrCrossoverAnimation.readAll(files.readFile(set.getAnimations()));
         int baseUnit = ScrUnits.getNativeId(baseType);
         int circleSprite = gameData.getFlingyTypes().getSprite(gameData.getUnitTypes().getFlingyType(ScrUnits.getNativeId(circleType)));
@@ -203,16 +202,17 @@ public final class ScrCrossoverUnitGraphics {
         if (gameData.getFlingyTypes().getMovementControl(baseFlingy) != movementControl) {
             throw Exceptions.newIllegalArgumentException("The walk of {0} (walk step {1}) needs a flingy entry of movement control {2}, " +
                                                          "flingy {3} has {4}.",
-                                                         name, walkStep, movementControl, baseFlingy,
+                                                         id, walkStep, movementControl, baseFlingy,
                                                          gameData.getFlingyTypes().getMovementControl(baseFlingy));
         }
 
         if (topSpeed != BASE_TOP_SPEED && walkStep != 0) {
-            throw Exceptions.newIllegalArgumentException("The walk of {0} is moved by its script, which sets its speed: no top speed.", name);
+            throw Exceptions.newIllegalArgumentException("The walk of {0} is moved by its script, which sets its speed: no top speed.", id);
         }
 
         ScrAddedGraphics graphics = gameData.getAddedGraphics();
-        int shadowImage = graphics.addImage(new ScrAddedImage.Builder(new ImageType(name + SHADOW_SUFFIX), baseShadow, gameData.getImages())
+        VisualType shadowType = new VisualType(ContentId.of(id.getNamespace(), id.getName() + SHADOW_SUFFIX));
+        int shadowImage = graphics.addImage(new ScrAddedImage.Builder(shadowType, baseShadow, gameData.getImages())
                                                     .setGraphics(new ScrModGraphics.Builder(files, set.getShadowFrames())
                                                                          .setHdAnimation(set.getShadowAnimation(AssetResolver.AssetSet.HD))
                                                                          .setHd2Animation(set.getShadowAnimation(AssetResolver.AssetSet.HD2))
@@ -221,7 +221,7 @@ public final class ScrCrossoverUnitGraphics {
         boolean flyer = (gameData.getUnitTypes().getFlags(baseUnit) & UnitTypeFlags.FLYER) != 0;
         int script = graphics.addScript(createScript(gameData, baseScript, shadowImage, set.getShadowOffset(), animations, walkStep,
                                                      groundAttack.getInstructions(), airAttack.getInstructions(), deathSound, flyer));
-        ScrAddedImage.Builder imageEntry = new ScrAddedImage.Builder(new ImageType(name), baseImage, gameData.getImages())
+        ScrAddedImage.Builder imageEntry = new ScrAddedImage.Builder(new VisualType(id), baseImage, gameData.getImages())
                 .setValue(ImagesDat.ISCRIPT, script)
                 .setGraphics(createGraphics(files, set));
 
@@ -230,13 +230,13 @@ public final class ScrCrossoverUnitGraphics {
         }
 
         int image = graphics.addImage(imageEntry.build());
-        int sprite = graphics.addSprite(new ScrAddedSprite.Builder(new SpriteType(name), baseSprite, gameData.getSprites())
+        int sprite = graphics.addSprite(new ScrAddedSprite.Builder(new ScrSpriteType(id), baseSprite, gameData.getSprites())
                                                 .setValue(SpritesDat.IMAGE, image)
                                                 .setValue(SpritesDat.SELECTION_CIRCLE, gameData.getSpriteTypes().getSelectionCircle(circleSprite))
                                                 .setValue(SpritesDat.SELECTION_CIRCLE_OFFSET, set.getSelectionCircleOffset())
                                                 .setValue(SpritesDat.HEALTH_BAR_WIDTH, gameData.getSpriteTypes().getHealthBarWidth(circleSprite))
                                                 .build());
-        ScrAddedFlingy.Builder flingyEntry = new ScrAddedFlingy.Builder(new MotionProfile(name), baseFlingy, gameData.getFlingy())
+        ScrAddedFlingy.Builder flingyEntry = new ScrAddedFlingy.Builder(new MotionProfile(id), baseFlingy, gameData.getFlingy())
                 .setValue(FlingyDat.SPRITE, sprite);
 
         // The halt distance is the distance the unit brakes in from its top speed.
@@ -273,12 +273,13 @@ public final class ScrCrossoverUnitGraphics {
      * @param gameData  the installed data, before its first game copy
      * @param files     the files of the crossover's jar ({@link #createFiles})
      * @param set       the overlay's art set
-     * @param name      the overlay's name, the debug name of its image
+     * @param id        the content id of the overlay's image
      * @param baseImage the native image whose values (turning with the unit, script header) and sound the overlay starts from
      * @return the image id of the overlay
      * @throws IOException if the crossover's graphics or the installed scripts cannot be read
      */
-    public static int registerOverlay(@NotNull GameData gameData, @NotNull ScrModFiles files, @NotNull ScrCrossoverArtSet set, @NotNull String name,
+    public static int registerOverlay(@NotNull GameData gameData, @NotNull ScrModFiles files, @NotNull ScrCrossoverArtSet set,
+                                      @NotNull ContentId id,
                                       int baseImage) throws IOException {
         List<ScrCrossoverAnimation> animations = ScrCrossoverAnimation.readAll(files.readFile(set.getAnimations()));
 
@@ -310,7 +311,7 @@ public final class ScrCrossoverUnitGraphics {
                                                 .setAnimation(ANIMATION_INIT, code.instruction(IscriptOpcodes.END).build())
                                                 .build());
 
-        return graphics.addImage(new ScrAddedImage.Builder(new ImageType(name), baseImage, gameData.getImages())
+        return graphics.addImage(new ScrAddedImage.Builder(new VisualType(id), baseImage, gameData.getImages())
                                          .setValue(ImagesDat.ISCRIPT, script)
                                          .setValue(ImagesDat.DRAW_FUNCTION, NORMAL_DRAW_FUNCTION)
                                          .setGraphics(createGraphics(files, set))
@@ -537,12 +538,14 @@ public final class ScrCrossoverUnitGraphics {
 
 
     private final int flingy;
+
     private final int portrait;
     private final int commandIcon;
     private final int wireframe;
 
     private ScrCrossoverUnitGraphics(int flingy, int portrait, int commandIcon, int wireframe) {
-        this.flingy      = flingy;
+        this.flingy = flingy;
+
         this.portrait    = portrait;
         this.commandIcon = commandIcon;
         this.wireframe   = wireframe;

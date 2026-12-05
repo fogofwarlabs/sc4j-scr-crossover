@@ -1,6 +1,7 @@
 package org.fogofwarlabs.sc4j.scrcrossover;
 
 import org.fogofwarlabs.sc4j.base.exception.Exceptions;
+import org.fogofwarlabs.sc4j.engine.resource.graphics.Palette;
 import org.fogofwarlabs.sc4j.scr.data.format.casc.AssetResolver;
 import org.fogofwarlabs.sc4j.scr.data.format.image.ImageFileWriterUtils;
 import org.fogofwarlabs.sc4j.scr.data.resource.ScrModFiles;
@@ -84,8 +85,6 @@ public final class ScrCrossoverArtFiles implements ScrModFiles {
      * The end of the unit colors: tileset palettes cycle {@code 248..254}.
      */
     private static final int UNIT_INDEX_END = 248;
-    private static final int PALETTE_SIZE = 256;
-    private static final int PALETTE_ENTRY_BYTES = 4;
     private static final int BYTE_MASK = 0xFF;
     private static final int RGBA_CHANNELS = 4;
     private static final int RED_CHANNEL = 0;
@@ -114,25 +113,15 @@ public final class ScrCrossoverArtFiles implements ScrModFiles {
     /**
      * Finds the unit colors: the indices {@code 16..247} whose color every palette holds.
      */
-    private static int @NotNull [] findUnitColors(@NotNull List<byte @NotNull []> palettes) throws IOException {
-        if (palettes.isEmpty()) {
-            throw Exceptions.newIOException("The SD frames need at least one tileset palette.");
-        }
-
+    private static int @NotNull [] findUnitColors(@NotNull List<@NotNull Palette> palettes) throws IOException {
         List<Integer> indices = new ArrayList<>();
 
-        for (byte[] palette : palettes) {
-            if (palette.length != PALETTE_SIZE * PALETTE_ENTRY_BYTES) {
-                throw Exceptions.newIOException("A tileset palette holds {0} bytes, not {1}.", palette.length, PALETTE_SIZE * PALETTE_ENTRY_BYTES);
-            }
-        }
-
         for (int index = FIRST_UNIT_INDEX; index < UNIT_INDEX_END; index++) {
-            int color = readPaletteColor(palettes.getFirst(), index);
+            int color = palettes.getFirst().getColor(index);
             boolean shared = true;
 
-            for (byte[] palette : palettes) {
-                shared &= readPaletteColor(palette, index) == color;
+            for (Palette palette : palettes) {
+                shared &= palette.getColor(index) == color;
             }
 
             if (shared) {
@@ -145,13 +134,6 @@ public final class ScrCrossoverArtFiles implements ScrModFiles {
         }
 
         return indices.stream().mapToInt(Integer::intValue).toArray();
-    }
-
-    private static int readPaletteColor(byte @NotNull [] palette, int index) {
-        int offset = index * PALETTE_ENTRY_BYTES;
-
-        return (palette[offset + RED_CHANNEL] & BYTE_MASK) << RED_SHIFT | (palette[offset + GREEN_CHANNEL] & BYTE_MASK) << GREEN_SHIFT |
-               palette[offset + BLUE_CHANNEL] & BYTE_MASK;
     }
 
     /**
@@ -177,7 +159,7 @@ public final class ScrCrossoverArtFiles implements ScrModFiles {
 
     private final @NotNull ScrModFiles files;
 
-    private final byte @NotNull [] palette;
+    private final @NotNull Palette palette;
     private final int @NotNull [] unitColors;
     private final @NotNull Map<@NotNull Integer, @NotNull Integer> nearestColors;
 
@@ -185,13 +167,17 @@ public final class ScrCrossoverArtFiles implements ScrModFiles {
      * Creates a {@link ScrCrossoverArtFiles} instance over the files of the crossover's jar.
      *
      * @param files    the files of the jar
-     * @param palettes the tileset palettes of the installation ({@code .wpe}: {@code 256} entries of red, green, blue and an unused byte)
-     * @throws IOException if there is no palette, a palette has another size or the palettes share no unit color
+     * @param palettes the tileset palettes of the installation, {@code 256} colors each
+     * @throws IOException if there is no palette or the palettes share no unit color
      */
-    public ScrCrossoverArtFiles(@NotNull ScrModFiles files, @NotNull List<byte @NotNull []> palettes) throws IOException {
+    public ScrCrossoverArtFiles(@NotNull ScrModFiles files, @NotNull List<@NotNull Palette> palettes) throws IOException {
+        if (palettes.isEmpty()) {
+            throw Exceptions.newIOException("The SD frames need at least one tileset palette.");
+        }
+
         this.files = files;
 
-        this.palette       = palettes.isEmpty() ? new byte[0] : palettes.getFirst().clone();
+        this.palette       = palettes.getFirst();
         this.unitColors    = findUnitColors(palettes);
         this.nearestColors = new HashMap<>();
     }
@@ -273,8 +259,8 @@ public final class ScrCrossoverArtFiles implements ScrModFiles {
         long nearestDistance = Long.MAX_VALUE;
 
         for (int index : this.unitColors) {
-            int entry = readPaletteColor(this.palette, index);
-            long red = (entry >>> RED_SHIFT) - color[RED_CHANNEL];
+            int entry = this.palette.getColor(index);
+            long red = (entry >>> RED_SHIFT & BYTE_MASK) - color[RED_CHANNEL];
             long green = (entry >>> GREEN_SHIFT & BYTE_MASK) - color[GREEN_CHANNEL];
             long blue = (entry & BYTE_MASK) - color[BLUE_CHANNEL];
             long distance = RED_WEIGHT * red * red + GREEN_WEIGHT * green * green + BLUE_WEIGHT * blue * blue;

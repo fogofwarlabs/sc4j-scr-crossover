@@ -1,8 +1,8 @@
 package org.fogofwarlabs.sc4j.scrcrossover;
 
+import org.fogofwarlabs.sc4j.base.identity.SessionIdentityMismatch;
 import org.fogofwarlabs.sc4j.engine.mod.identity.ModContentDigestUtils;
 import org.fogofwarlabs.sc4j.engine.mod.identity.ModIdentity;
-import org.fogofwarlabs.sc4j.engine.mod.identity.ModIdentityMismatch;
 import org.fogofwarlabs.sc4j.manifest.ManifestException;
 import org.fogofwarlabs.sc4j.manifest.ModManifest;
 import org.fogofwarlabs.sc4j.manifest.ModManifestReader;
@@ -142,8 +142,8 @@ final class ScrCrossoverJarTest {
     void the_crossover_manifest_has_its_own_id_and_the_sc_r_mod_entry_and_settings() throws ManifestException {
         ModManifest crossover = ModManifestReader.read(ScrCrossoverTestResources.getModJar()).getManifest();
         ModManifest scr = ModManifestReader.read(ScrCrossoverTestResources.getScrModJar()).getManifest();
-        SettingDefinition crossoverFolder = crossover.getSettings().findDefinition(ScrMod.GAME_FOLDER_SETTING);
-        SettingDefinition scrFolder = scr.getSettings().findDefinition(ScrMod.GAME_FOLDER_SETTING);
+        SettingDefinition<?> crossoverFolder = crossover.getSettings().findDefinition(ScrMod.GAME_FOLDER_SETTING);
+        SettingDefinition<?> scrFolder = scr.getSettings().findDefinition(ScrMod.GAME_FOLDER_SETTING);
 
         Assertions.assertEquals(MOD_ID, crossover.getId());
         Assertions.assertNotEquals(scr.getId(), crossover.getId());
@@ -162,7 +162,7 @@ final class ScrCrossoverJarTest {
         ModIdentity crossover = createIdentity(ScrCrossoverTestResources.getModJar());
         ModIdentity scr = createIdentity(ScrCrossoverTestResources.getScrModJar());
 
-        Assertions.assertEquals(ModIdentityMismatch.MOD_ID, scr.findMismatch(crossover));
+        Assertions.assertEquals(SessionIdentityMismatch.MOD_ID, scr.findMismatch(crossover));
         Assertions.assertNotEquals(scr, crossover);
     }
 }
