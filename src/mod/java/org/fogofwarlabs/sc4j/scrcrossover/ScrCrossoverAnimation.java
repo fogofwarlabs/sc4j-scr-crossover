@@ -159,6 +159,7 @@ public final class ScrCrossoverAnimation {
     private final int @NotNull [] waits;
     private final boolean loop;
     private final boolean holdLastFrame;
+
     private final int @NotNull [] actionFrames;
 
     /**
@@ -175,8 +176,9 @@ public final class ScrCrossoverAnimation {
      * @throws IllegalArgumentException if the first frame set is negative, the animation has no frame or no played frame, the waits do not cover
      *                                  every frame or a played or acting frame does not exist
      */
-    public ScrCrossoverAnimation(@NotNull String name, int firstFrameSet, int frameCount, int @NotNull [] playOrder, int @NotNull [] waits,
-                                 boolean loop, boolean holdLastFrame, int @NotNull [] actionFrames) {
+    public ScrCrossoverAnimation(@NotNull String name, int firstFrameSet, int frameCount,
+                                 int @NotNull [] playOrder, int @NotNull [] waits, boolean loop, boolean holdLastFrame,
+                                 int @NotNull [] actionFrames) {
         if (firstFrameSet < 0 || frameCount <= 0 || waits.length != frameCount || playOrder.length == 0) {
             throw Exceptions.newIllegalArgumentException("Invalid animation {0}: frame set {1}, {2} frames, {3} waits", name, firstFrameSet,
                                                          frameCount, waits.length);
@@ -198,7 +200,8 @@ public final class ScrCrossoverAnimation {
         this.waits         = waits.clone();
         this.loop          = loop;
         this.holdLastFrame = holdLastFrame;
-        this.actionFrames  = actionFrames.clone();
+
+        this.actionFrames = actionFrames.clone();
     }
 
     /**

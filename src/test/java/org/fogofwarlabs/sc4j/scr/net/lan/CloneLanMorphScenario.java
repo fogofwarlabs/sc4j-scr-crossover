@@ -129,7 +129,7 @@ public final class CloneLanMorphScenario {
                 Assertions.assertNotNull(lobby);
 
                 MeleeGameSetup gameSetup = lobby.createGameSetup(mapData, GameSpeed.FASTEST, true);
-                LiveGame live = new LiveGame(gameSetup, lobby.getSeed(), network.sessions[index].getLocalIdentifier());
+                LiveGame live = new LiveGame(gameSetup, lobby.getSeed(), network.sessions[index].getLocalId());
 
                 live.attachNetwork(new LanTurnTransport(network.sessions[index], network::deliver), TURNS_IN_TRANSIT, false);
 
@@ -138,7 +138,7 @@ public final class CloneLanMorphScenario {
 
                 runtime.setSourceFile(GameSourceFile.create(mapPath, mapFile));
                 live.setSyncSource(runtime.getGame(), () -> 0);
-                runtime.start(0, network.now);
+                runtime.start(0);
 
                 Assertions.assertNull(runtime.getFailure());
 
@@ -181,7 +181,7 @@ public final class CloneLanMorphScenario {
                         continue;
                     }
 
-                    client.getRuntime().step(FRAME_MILLISECONDS, network.now);
+                    client.getRuntime().step(FRAME_MILLISECONDS);
 
                     Assertions.assertNull(client.getRuntime().getFailure(), () -> "frame " + client.getGame().getCurrentFrame() + ": " +
                                                                                   client.getRuntime().getFailure());

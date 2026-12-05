@@ -1,7 +1,6 @@
 package org.fogofwarlabs.sc4j.scrcrossover;
 
 import org.fogofwarlabs.sc4j.base.exception.Exceptions;
-import org.fogofwarlabs.sc4j.engine.mod.loading.ModClassLoader;
 import org.fogofwarlabs.sc4j.scr.game.test.GameTestResources;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -17,8 +16,8 @@ import java.util.List;
 /**
  * Runs test code inside the clone of SC:R Crossover: one class loader holds the crossover jar, the SC:R game test fixtures, the SC:R LAN tests (their
  * in-memory LAN scenario) and the crossover's test classes, and loads every class of them from there first, so test code written against the SC:R
- * mod's API (such as {@link CloneGameScenario}) links to the clone's classes of the jar. The packages a mod class loader protects
- * ({@link ModClassLoader#PROTECTED_PACKAGES}) and JUnit come from the test's class loader. Each run is a new class loader, so two runs share no
+ * mod's API (such as {@link CloneGameScenario}) links to the clone's classes of the jar. The packages a mod class loader takes only from its parent
+ * ({@link ModJarScenario#isShared}) and JUnit come from the test's class loader. Each run is a new class loader, so two runs share no
  * static state of the clone.
  */
 final class CloneRunScenario implements AutoCloseable {
@@ -40,7 +39,7 @@ final class CloneRunScenario implements AutoCloseable {
         }
 
         private static boolean isShared(@NotNull String name) {
-            return ModClassLoader.isProtected(name) || SHARED_PACKAGES.stream().anyMatch(name::startsWith);
+            return ModJarScenario.isShared(name) || SHARED_PACKAGES.stream().anyMatch(name::startsWith);
         }
 
 
@@ -48,6 +47,16 @@ final class CloneRunScenario implements AutoCloseable {
             super("scr-crossover-clone", urls, parent);
         }
 
+        /**
+         * Loads the class with the specified binary name.
+         *
+         * @param name    the binary name of the class
+         * @param resolve if {@code true} then resolve the class
+         * @return the resulting {@code Class} object
+         * @throws ClassNotFoundException if the class could not be found
+         * @implSpec A class of a shared package ({@link #isShared}) is loaded by the parent only; any other class is looked up in the class
+         *         loader's URLs first and then in the parent.
+         */
         @Override
         protected @NotNull Class<?> loadClass(@NotNull String name, boolean resolve) throws ClassNotFoundException {
             synchronized (this.getClassLoadingLock(name)) {

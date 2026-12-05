@@ -1,5 +1,6 @@
 package org.fogofwarlabs.sc4j.scrcrossover;
 
+import org.fogofwarlabs.sc4j.engine.content.type.ContentId;
 import org.fogofwarlabs.sc4j.engine.content.type.UnitType;
 import org.fogofwarlabs.sc4j.scr.content.ScrAddedUnitType;
 import org.fogofwarlabs.sc4j.scr.content.ScrUnits;
@@ -28,6 +29,10 @@ public final class ScrCrossoverUnitUtils {
      * The unit's name.
      */
     public static final @NotNull String NAME = "Unity-chan";
+    /**
+     * The content id of the unit type, also the id of its image, sprite and flingy entries.
+     */
+    public static final @NotNull ContentId ID = ContentId.of(ScrCrossoverContentExtension.NAMESPACE, "unity-chan");
     /**
      * The unit's hit points.
      */
@@ -104,10 +109,14 @@ public final class ScrCrossoverUnitUtils {
         int sizeType = ScrUnits.getNativeId(SIZE_TYPE);
         ScrCrossoverUnitGraphics.Attack groundAttack = ScrCrossoverUnitGraphics.Attack.ofWeaponType(gameData, WEAPON_TYPE, false);
         ScrCrossoverUnitGraphics.Attack airAttack = ScrCrossoverUnitGraphics.Attack.ofWeaponType(gameData, WEAPON_TYPE, true);
-        ScrCrossoverUnitGraphics graphics = ScrCrossoverUnitGraphics.register(gameData, files, ART_SET, NAME, ScrUnits.TERRAN_MARINE,
-                                                                              ScrUnits.TERRAN_MARINE, SIZE_TYPE, groundAttack, airAttack, VOICE_TYPE,
-                                                                              WALK_STEP, ScrCrossoverUnitGraphics.BASE_TOP_SPEED, IDLE_CLIP_CHANCES);
-        ScrAddedUnitType.Builder unit = new ScrAddedUnitType.Builder(new UnitType(NAME), NAME, ScrUnits.TERRAN_MARINE, units)
+        ScrCrossoverUnitGraphics graphics = ScrCrossoverUnitGraphics.register(gameData, files, ART_SET,
+                                                                              ID,
+                                                                              ScrUnits.TERRAN_MARINE, ScrUnits.TERRAN_MARINE, SIZE_TYPE,
+                                                                              groundAttack, airAttack,
+                                                                              VOICE_TYPE,
+                                                                              WALK_STEP, ScrCrossoverUnitGraphics.BASE_TOP_SPEED,
+                                                                              IDLE_CLIP_CHANCES);
+        ScrAddedUnitType.Builder unit = new ScrAddedUnitType.Builder(new UnitType(ID), NAME, ScrUnits.TERRAN_MARINE, units)
                 .setRequirementType(ScrUnits.TERRAN_MARINE)
                 .setWireframe(graphics.getWireframe())
                 .setCommandIcon(graphics.getCommandIcon())

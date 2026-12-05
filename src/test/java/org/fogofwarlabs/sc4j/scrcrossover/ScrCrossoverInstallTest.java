@@ -1,21 +1,22 @@
 package org.fogofwarlabs.sc4j.scrcrossover;
 
-import org.fogofwarlabs.sc4j.base.log.Logging;
+import org.fogofwarlabs.sc4j.base.log.RollingLogFile;
+import org.fogofwarlabs.sc4j.install.InstallLayout;
+import org.fogofwarlabs.sc4j.install.ModFiles;
+import org.fogofwarlabs.sc4j.install.records.InstallationRecords;
+import org.fogofwarlabs.sc4j.install.test.FakeInstallationRecords;
 import org.fogofwarlabs.sc4j.manifest.ManifestException;
 import org.fogofwarlabs.sc4j.manifest.ModManifest;
 import org.fogofwarlabs.sc4j.manifest.ModManifestReader;
-import org.fogofwarlabs.sc4j.manifest.install.InstallLayout;
-import org.fogofwarlabs.sc4j.manifest.settings.InstallationRecords;
 import org.fogofwarlabs.sc4j.manifest.settings.SettingDefinition;
 import org.fogofwarlabs.sc4j.manifest.settings.value.SettingValueStore;
 import org.fogofwarlabs.sc4j.manifest.settings.value.SettingValuesException;
 import org.fogofwarlabs.sc4j.manifest.settings.value.SettingValuesFile;
-import org.fogofwarlabs.sc4j.manifest.test.FakeInstallationRecords;
 import org.fogofwarlabs.sc4j.manifest.validation.ProblemCode;
 import org.fogofwarlabs.sc4j.manifest.validation.ValidationProblem;
 import org.fogofwarlabs.sc4j.manifest.validation.ValidationResult;
 import org.fogofwarlabs.sc4j.manifest.version.EngineVersion;
-import org.fogofwarlabs.sc4j.runtime.cli.ExitCode;
+import org.fogofwarlabs.sc4j.runtime.link.RuntimeExitCode;
 import org.fogofwarlabs.sc4j.runtime.session.RuntimeSession;
 import org.fogofwarlabs.sc4j.scr.ScrMod;
 import org.jetbrains.annotations.NotNull;
@@ -49,6 +50,10 @@ final class ScrCrossoverInstallTest {
     private static final @NotNull String KOREAN_LOCALE = "koKR";
     private static final @NotNull String NAME_LANGUAGE = "en";
     private static final @NotNull List<@NotNull String> INSTALLATION_FILES = List.of(".build.info", "x86_64/StarCraft.exe");
+    /**
+     * A headless task that no mod registers.
+     */
+    private static final @NotNull String MISSING_TASK = "missing-task";
 
     private static @NotNull Path createInstallation(@NotNull Path folder) throws IOException {
         for (String file : INSTALLATION_FILES) {
@@ -67,12 +72,17 @@ final class ScrCrossoverInstallTest {
 
         Assertions.assertTrue(engine.isValid(), engine::describe);
 
-        SettingDefinition folder = manifest.getSettings().findDefinition(ScrMod.GAME_FOLDER_SETTING);
+        SettingDefinition<?> folder = manifest.getSettings().findDefinition(ScrMod.GAME_FOLDER_SETTING);
 
         Assertions.assertNotNull(folder, () -> manifest.getId() + " has no setting " + ScrMod.GAME_FOLDER_SETTING);
         Assertions.assertEquals(SHARED_GAME_FOLDER, folder.getSharedName(), manifest::getId);
 
         return manifest;
+    }
+
+    private static @NotNull SettingValueStore createStore(@NotNull InstallLayout install, @NotNull ModManifest manifest) {
+        return new SettingValueStore(manifest.getSettings(), new SettingValuesFile(install.getModFiles(manifest.getId()).getSettingsFile()),
+                                     new SettingValuesFile(install.getSharedSettingsFile()));
     }
 
     private static @NotNull Map<@NotNull String, @NotNull Object> readSharedValues(@NotNull InstallLayout install) throws IOException,
@@ -88,25 +98,28 @@ final class ScrCrossoverInstallTest {
         Assertions.assertEquals(ScrMod.GAME_FOLDER_SETTING, problems.getFirst().getSubject());
     }
 
-    private static void assertReady(@NotNull ModManifest manifest, @NotNull Map<@NotNull String, @NotNull Object> values,
-                                    @NotNull Path folder) {
+    private static void assertReady(@NotNull ModManifest manifest, @NotNull Map<@NotNull String, @NotNull Object> values, @NotNull Path folder) {
         ValidationResult result = manifest.getSettings().validate(values);
 
         Assertions.assertTrue(result.isValid(), result::describe);
         Assertions.assertEquals(folder.toString(), values.get(ScrMod.GAME_FOLDER_SETTING), manifest::getId);
     }
 
-    // The test installation's empty build info makes the mod refuse the run in initialize, after settings, storage and log are set up.
-    private static void assertRuntimeUses(@NotNull InstallLayout install, @NotNull String modId, @NotNull Path jar,
-                                          @NotNull Path folder) throws IOException {
-        ExitCode exitCode = RuntimeSession.run(new String[]{"--install", install.getRoot().toString(), "--mod", jar.toString(), "--headless"});
-        String log = Files.readString(install.getLogDirectory(modId).resolve(Logging.FILE_NAME), StandardCharsets.UTF_8);
+    /**
+     * Runs the runtime with a mod jar of the install and checks the mod's settings files, storage folder and game folder in its log. The test
+     * installation's empty build info makes the mod refuse the run in load, after settings, storage and log are set up.
+     */
+    private static void assertRuntimeUses(@NotNull InstallLayout install, @NotNull String modId, @NotNull Path jar, @NotNull Path folder) throws IOException {
+        RuntimeExitCode exitCode = RuntimeSession.run(new String[]{"--install", install.getRoot().toString(), "--mod", jar.toString(),
+                                                                   "--task", MISSING_TASK});
+        ModFiles files = install.getModFiles(modId);
+        String log = Files.readString(files.getLogDirectory().resolve(RollingLogFile.FILE_NAME), StandardCharsets.UTF_8);
 
-        Assertions.assertEquals(ExitCode.MOD_FAILURE, exitCode, log);
-        Assertions.assertTrue(log.contains("SETTINGS: " + install.getSettingsFile(modId) + ", shared " + install.getSharedSettingsFile()), log);
-        Assertions.assertTrue(log.contains("STORAGE: " + install.getStorageDirectory(modId)), log);
+        Assertions.assertEquals(RuntimeExitCode.MOD_FAILURE, exitCode, log);
+        Assertions.assertTrue(log.contains("SETTINGS: " + files.getSettingsFile() + ", shared " + install.getSharedSettingsFile()), log);
+        Assertions.assertTrue(log.contains("STORAGE: " + files.getStorageDirectory()), log);
         Assertions.assertTrue(log.contains("The StarCraft: Remastered installation " + folder + " has no readable"), log);
-        Assertions.assertTrue(Files.isDirectory(install.getStorageDirectory(modId)));
+        Assertions.assertTrue(Files.isDirectory(files.getStorageDirectory()));
     }
 
 
@@ -131,8 +144,8 @@ final class ScrCrossoverInstallTest {
         Assertions.assertEquals(CROSSOVER_ID, crossoverManifest.getId());
         Assertions.assertNotEquals(scrManifest.getName().get(NAME_LANGUAGE), crossoverManifest.getName().get(NAME_LANGUAGE));
 
-        SettingValueStore scrStore = SettingValueStore.of(install, scrManifest);
-        SettingValueStore crossoverStore = SettingValueStore.of(install, crossoverManifest);
+        SettingValueStore scrStore = createStore(install, scrManifest);
+        SettingValueStore crossoverStore = createStore(install, crossoverManifest);
 
         // Nothing recorded and nothing saved: both mods miss the game folder.
         assertMissingInstallation(scrManifest, scrStore.resolve(InstallationRecords.NONE));
@@ -150,12 +163,13 @@ final class ScrCrossoverInstallTest {
         Map<String, Object> crossoverValues = new HashMap<>(crossoverStore.read());
 
         Assertions.assertEquals(moved.toString(), crossoverValues.get(ScrMod.GAME_FOLDER_SETTING));
+
         crossoverValues.put(LOCALE_KEY, KOREAN_LOCALE);
         crossoverStore.write(crossoverValues);
 
         Assertions.assertEquals(Map.of(SHARED_GAME_FOLDER, moved.toString()), readSharedValues(install));
-        Assertions.assertEquals(Map.of(LOCALE_KEY, ENGLISH_LOCALE), new SettingValuesFile(install.getSettingsFile(SCR_ID)).read());
-        Assertions.assertEquals(Map.of(LOCALE_KEY, KOREAN_LOCALE), new SettingValuesFile(install.getSettingsFile(CROSSOVER_ID)).read());
+        Assertions.assertEquals(Map.of(LOCALE_KEY, ENGLISH_LOCALE), new SettingValuesFile(install.getModFiles(SCR_ID).getSettingsFile()).read());
+        Assertions.assertEquals(Map.of(LOCALE_KEY, KOREAN_LOCALE), new SettingValuesFile(install.getModFiles(CROSSOVER_ID).getSettingsFile()).read());
 
         // A saved folder wins over the records.
         assertReady(scrManifest, scrStore.resolve(records), moved);

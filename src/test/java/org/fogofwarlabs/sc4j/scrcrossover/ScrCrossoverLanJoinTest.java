@@ -1,12 +1,12 @@
 package org.fogofwarlabs.sc4j.scrcrossover;
 
 import org.fogofwarlabs.sc4j.base.exception.Exceptions;
-import org.fogofwarlabs.sc4j.engine.net.UdpDatagramEndpoint;
-import org.fogofwarlabs.sc4j.engine.net.lobby.GameLobby;
 import org.fogofwarlabs.sc4j.engine.net.lobby.LobbyState;
+import org.fogofwarlabs.sc4j.net.udp.UdpDatagramEndpoint;
 import org.fogofwarlabs.sc4j.scr.content.ScrRaceIds;
 import org.fogofwarlabs.sc4j.scr.game.player.PlayerTable;
 import org.fogofwarlabs.sc4j.scr.game.player.PlayerTypes;
+import org.fogofwarlabs.sc4j.scr.game.session.setup.PlayerSlots;
 import org.fogofwarlabs.sc4j.scr.net.lan.LanGameOptions;
 import org.fogofwarlabs.sc4j.scr.net.lan.LanLobby;
 import org.jetbrains.annotations.NotNull;
@@ -28,7 +28,7 @@ import java.util.function.IntSupplier;
  * mod come from its built jar in its own mod class loader ({@link ModJarScenario}) and run over a loopback UDP endpoint. A LAN host of either
  * mod refuses a joiner of the other with the native version refusal, and accepts a joiner of its own mod.
  * <p>
- * The two mods' classes share only the engine's types ({@link GameLobby}, {@link LobbyState}) with the test.
+ * The two mods' classes share only the engine's types (such as {@link LobbyState}) with the test.
  */
 final class ScrCrossoverLanJoinTest {
     private static final @NotNull String SCR_ID = "scr";
@@ -39,6 +39,7 @@ final class ScrCrossoverLanJoinTest {
     private static final @NotNull String LAN_LOBBY = "org.fogofwarlabs.sc4j.scr.net.lan.LanLobby";
     private static final @NotNull String LAN_LOBBY_SETUP = LAN_LOBBY + "$Setup";
     private static final @NotNull String PLAYER_RECORD = "org.fogofwarlabs.sc4j.scr.game.session.setup.MeleeGameSetup$PlayerRecord";
+    private static final @NotNull String PLAYER_SLOTS = "org.fogofwarlabs.sc4j.scr.game.session.setup.PlayerSlots";
     private static final @NotNull String JOIN_VERSION_FIELD = "JOIN_VERSION";
     /**
      * The join version of the crossover's overlay of {@code lan-lobby.properties}.
@@ -105,6 +106,7 @@ final class ScrCrossoverLanJoinTest {
         private final @NotNull UdpDatagramEndpoint endpoint;
         private final @NotNull Object socket;
         private final @NotNull Object session;
+
         private @Nullable Object lobby;
 
         private ModLanPeer(@NotNull String modId, @NotNull Path jar) throws ReflectiveOperationException, IOException {
@@ -117,26 +119,58 @@ final class ScrCrossoverLanJoinTest {
             this.socket   = ModJarScenario.require(this.mod.callStatic(GAME_PROXY_SOCKET, "open",
                                                                        this.endpoint, this.endpoint.getLocalAddress().getPort()));
             this.session  = this.mod.construct(PROVIDER_SESSION, this.socket, this.clock);
-            this.lobby    = null;
+
+            this.lobby = null;
         }
 
         private int getRefusal() throws ReflectiveOperationException {
             return (Integer) ModJarScenario.require(this.mod.invoke(this.requireLobby(), "getRefusal"));
         }
 
-        private @NotNull GameLobby requireLobby() {
+        private @NotNull Object requireLobby() {
             Assertions.assertNotNull(this.lobby, "the lobby exists");
 
-            return (GameLobby) this.lobby;
+            return this.lobby;
+        }
+
+        private @NotNull LobbyState getLobbyState() throws ReflectiveOperationException {
+            return (LobbyState) ModJarScenario.require(this.mod.invoke(this.requireLobby(), "getLobbyState"));
+        }
+
+        /**
+         * @return {@code true} if this machine's player holds a slot of the lobby, {@code false} otherwise
+         */
+        private boolean holdsLocalSlot() throws ReflectiveOperationException {
+            Object localId = ModJarScenario.require(this.mod.invoke(this.session, "getLocalId"));
+
+            return (Integer) ModJarScenario.require(this.mod.invoke(this.requireLobby(), "getPlayerSlot", localId)) != PlayerSlots.NO_SLOT;
+        }
+
+        /**
+         * Counts the room's members: the lobby records a player or an observer holds.
+         */
+        private int countMembers() throws ReflectiveOperationException {
+            Object gameLobby = this.requireLobby();
+            int count = 0;
+
+            for (int index = 0; index < LanLobby.RECORDS; index++) {
+                Object record = ModJarScenario.require(this.mod.invoke(gameLobby, "getRecord", index));
+                Object playerId = ModJarScenario.require(this.mod.invoke(record, "getPlayerId"));
+
+                if ((Boolean) ModJarScenario.require(this.mod.callStatic(PLAYER_SLOTS, "isPlayerRecord", record)) &&
+                    (Boolean) ModJarScenario.require(this.mod.callStatic(PLAYER_SLOTS, "isPlayerId", playerId))) {
+                    count++;
+                }
+            }
+
+            return count;
         }
 
         /**
          * @return {@code true} if the lobby exists and was refused or shows this machine in a slot, {@code false} otherwise
          */
-        private boolean isSettled() {
-            GameLobby gameLobby = (GameLobby) this.lobby;
-
-            return gameLobby != null && (gameLobby.getLobbyState() == LobbyState.REFUSED || gameLobby.getLocalMember() != null);
+        private boolean isSettled() throws ReflectiveOperationException {
+            return this.lobby != null && (this.getLobbyState() == LobbyState.REFUSED || this.holdsLocalSlot());
         }
 
         /**
@@ -232,8 +266,8 @@ final class ScrCrossoverLanJoinTest {
             settle(host, joiner);
 
             Assertions.assertEquals(VERSION_REFUSAL, joiner.getRefusal());
-            Assertions.assertEquals(LobbyState.REFUSED, joiner.requireLobby().getLobbyState());
-            Assertions.assertEquals(1, host.requireLobby().getMembers().size(), "the SC:R host holds only itself");
+            Assertions.assertEquals(LobbyState.REFUSED, joiner.getLobbyState());
+            Assertions.assertEquals(1, host.countMembers(), "the SC:R host holds only itself");
         }
     }
 
@@ -244,8 +278,8 @@ final class ScrCrossoverLanJoinTest {
             settle(host, joiner);
 
             Assertions.assertEquals(VERSION_REFUSAL, joiner.getRefusal());
-            Assertions.assertEquals(LobbyState.REFUSED, joiner.requireLobby().getLobbyState());
-            Assertions.assertEquals(1, host.requireLobby().getMembers().size(), "the crossover host holds only itself");
+            Assertions.assertEquals(LobbyState.REFUSED, joiner.getLobbyState());
+            Assertions.assertEquals(1, host.countMembers(), "the crossover host holds only itself");
         }
     }
 
@@ -259,8 +293,8 @@ final class ScrCrossoverLanJoinTest {
                 settle(host, joiner);
 
                 Assertions.assertEquals(LanLobby.NO_REFUSAL, joiner.getRefusal(), modId);
-                Assertions.assertNotNull(joiner.requireLobby().getLocalMember(), modId);
-                Assertions.assertEquals(2, host.requireLobby().getMembers().size(), modId);
+                Assertions.assertTrue(joiner.holdsLocalSlot(), modId);
+                Assertions.assertEquals(2, host.countMembers(), modId);
             }
         }
     }

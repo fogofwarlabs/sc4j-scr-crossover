@@ -439,7 +439,7 @@ public final class CloneMorphScenario {
         ReplayRuntime runtime = ReplayRuntime.createLiveGame(live.getReplay(), ChkFile.parseTolerant(mapData), gameData, live.getLocalPlayer(),
                                                              VIEWPORT_WIDTH, VIEWPORT_HEIGHT, RunningGameScenario.INSTRUCTION_LIMIT);
 
-        runtime.start(0, 0);
+        runtime.start(0);
 
         Assertions.assertNull(runtime.getFailure());
 
@@ -517,7 +517,7 @@ public final class CloneMorphScenario {
 
         zerg.getLive().exchangeTurn(frame);
 
-        Assertions.assertTrue(zerg.getRuntime().step(GameSpeed.FASTEST_DURATION, frame * GameSpeed.FASTEST_DURATION));
+        Assertions.assertTrue(zerg.getRuntime().step(GameSpeed.FASTEST_DURATION));
         Assertions.assertNull(zerg.getRuntime().getFailure());
     }
 

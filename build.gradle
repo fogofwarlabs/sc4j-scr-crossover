@@ -122,6 +122,8 @@ dependencies {
 
     testImplementation sourceSets.clone.output
     testImplementation engineModule('sc4j-runtime')
+    // The runtime's exit codes, which the runs of the install tests end with.
+    testImplementation engineModule('sc4j-runtime-link')
     // The SC:R mod itself (its entry and its Beacon.Link provider) hosts the room the clone must not join.
     testImplementation scrModule('scr-client')
     testImplementation scrModule('scr-net')
@@ -129,6 +131,8 @@ dependencies {
     testImplementation testFixtures(scrModule('scr-net'))
     // The GPU sample check of the added unit draws through the SC:R renderers and LWJGL (as the clone's classes, see CloneRenderScenario).
     testImplementation scrModule('scr-render')
+    // The engine's LWJGL client platform, whose hidden window the GPU sample check draws in.
+    testImplementation engineModule('sc4j-engine-client-lwjgl')
     testImplementation scrLibraries
     testImplementation testFixtures(scrModule('scr-data'))
     // The game tests' fixtures and replays: the value test creates a replay's game with each mod.
@@ -137,7 +141,7 @@ dependencies {
     testRuntimeOnly files(scrGameTestResourceFiles)
     testImplementation testFixtures(engineModule('sc4j-beaconlink'))
     // The installation records that the install test lays out.
-    testImplementation testFixtures(engineModule('sc4j-mod-manifest'))
+    testImplementation testFixtures(engineModule('sc4j-install'))
 
     scrModuleNames.each { name -> scrModules scrModule(name) }
     scrModJar scrModule('scr')
