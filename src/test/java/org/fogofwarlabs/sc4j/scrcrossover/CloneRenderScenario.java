@@ -600,7 +600,7 @@ public final class CloneRenderScenario {
 
         try {
             scene.drawTerrain(index -> tiles[index]);
-            new WorldSceneExtraction().draw(scene, world, new ScrGameView(zerg.getGame()), null, owner -> owner, warnings::add);
+            new WorldSceneExtraction().draw(scene, world, new ScrGameView(zerg.getGame()), null, owner -> owner, null, warnings::add);
         } finally {
             scene.finishScene();
             world.endFrame();
