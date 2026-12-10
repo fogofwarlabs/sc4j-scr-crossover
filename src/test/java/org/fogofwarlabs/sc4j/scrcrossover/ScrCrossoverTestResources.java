@@ -13,17 +13,14 @@ public final class ScrCrossoverTestResources {
      * The system property, set by the crossover's build for every test task, that names the built mod jar {@code scr-crossover.jar}.
      */
     public static final @NotNull String MOD_JAR_PROPERTY = "sc4j.scrcrossover.jar";
-
     /**
      * The system property, set by the crossover's build for every test task, that names the built SC:R mod jar {@code scr.jar}.
      */
     public static final @NotNull String SCR_MOD_JAR_PROPERTY = "sc4j.scr.jar";
-
     /**
      * The system property, set by the crossover's build for every test task, that names the overlay folder {@code overlay}.
      */
     public static final @NotNull String OVERLAY_PROPERTY = "sc4j.scrcrossover.overlay";
-
     /**
      * The system property, set by the crossover's build for every test task, that names the folder of the art sets {@code third-party}.
      */
@@ -54,8 +51,10 @@ public final class ScrCrossoverTestResources {
     }
 
     /**
-     * @return the folder of the art sets of SC:R Crossover, one folder per set holding the baked frames, their {@code metadata.json}, the NOTICE and
-     *         the license files
+     * Returns the folder of the art sets of SC:R Crossover: one folder per set holding the baked frames, their {@code metadata.json}, the NOTICE
+     * and the license files.
+     *
+     * @return the folder of the art sets
      * @throws IllegalStateException if the build did not name the folder
      */
     public static @NotNull Path getArtFolder() {

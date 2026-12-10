@@ -47,30 +47,34 @@ import static org.lwjgl.opengl.GL33C.glGetError;
 
 /**
  * Draws sample sheets of an added unit of SC:R Crossover inside the clone ({@link CloneRunScenario}) in a hidden window: every animation
- * (rows idle, walk, attack at its action frame, death) in five facings (south, south-east, east, north and the mirrored west), each with its shadow,
- * beside native units (Unity-chan: a Terran Marine and Terran Goliath; the Myriarch: a Zerg Hive), in the SD renderer, the HD renderer and the HD
- * renderer with lighting, for two player colors. It checks that the unit draws, that its team color follows the player color in each mode and
- * that lighting changes the HD picture, and writes the sheets as PNG files.
+ * (rows idle, walk, attack at its action frame, death) in five facings (south, south-east, east, north and the mirrored west), each with its
+ * shadow, beside native units (Unity-chan: a Terran Marine and Terran Goliath; the Myriarch: a Zerg Hive), in the SD renderer, the HD renderer
+ * and the HD renderer with lighting, for two player colors. It checks that the unit draws, that its team color follows the player color in
+ * each mode and that lighting changes the HD picture, and writes the sheets as PNG files.
  */
 public final class CloneRenderScenario {
     /**
-     * The side of a cell of Unity-chan's and of the Myriarch's sheet in SD pixels: the unit's frames fit. The sheets are drawn one cell at a time
-     * into a hidden window of one HD cell ({@link #HD_PIXEL_SCALE} times larger), which fits every screen.
+     * The side of a cell of Unity-chan's and of the Myriarch's sheet in SD pixels. The sheets are drawn one cell at a time into a hidden window
+     * of one HD cell ({@link #HD_PIXEL_SCALE} times larger).
      */
     private static final int UNITY_CHAN_CELL = 96;
     private static final int MYRIARCH_CELL = 224;
     private static final int HD_PIXEL_SCALE = 4;
+
     private static final int JUNGLE_TILESET = 4;
     private static final int TILE = 0x20;
     private static final int MAP_TILES = 128;
+
     private static final int ALPHA_SHIFT = 24;
     private static final int OPAQUE_ALPHA = 0xFF;
+
     private static final int DIRECTIONS = 17;
     private static final int MIRRORED_WEST = 8;
     /**
      * The facings of the columns after the Marine and the Goliath: south, south-east, east, north, and west (east mirrored).
      */
     private static final int @NotNull [] FACINGS = {16, 12, 8, 0, MIRRORED_WEST};
+
     /**
      * The frame set of each row: the middle idle frame, a walk frame, the attack's action frame (Unity-chan's muzzle flash, the Myriarch's fire
      * breath) and the last death frame; Unity-chan's and the Myriarch's.
@@ -87,6 +91,7 @@ public final class CloneRenderScenario {
      */
     private static final int MYRIARCH_IMAGES = 3;
     private static final int FIRE_IMAGE = 2;
+
     /**
      * The SD pixels a shadow is drawn below its unit: none for Unity-chan, a native air unit's 42 for the flying Myriarch.
      */
@@ -102,6 +107,7 @@ public final class CloneRenderScenario {
      * The image of a native unit drawn without a shadow image.
      */
     private static final int NO_SHADOW = -1;
+
     /**
      * The frame sets of the direction sheet's Myriarch rows: its first idle and first flight frame.
      */
@@ -114,9 +120,10 @@ public final class CloneRenderScenario {
     private static final int ROW_FRAME_SET = 2;
     private static final int ROW_SHADOW_OFFSET = 3;
     /**
-     * The texture pixels per game pixel of the direction sheet's HD drawing (the HD2 quality, so the sheet stays a few thousand pixels wide).
+     * The texture pixels per game pixel of the direction sheet's HD drawing (the HD2 quality).
      */
     private static final int HD2_PIXEL_SCALE = 2;
+
     /**
      * The walk sheet: its cells (the walk's, then the death's), the frames before each cell of the walk and of the death, and the pixels the
      * Myriarch is sent from the Hive's place.
@@ -126,8 +133,10 @@ public final class CloneRenderScenario {
     private static final int WALK_SHOT_FRAMES = 12;
     private static final int DEATH_SHOT_FRAMES = 7;
     private static final int WALK_DISTANCE = 256;
+
     private static final int RED_PLAYER = 0;
     private static final int BLUE_PLAYER = 1;
+
     /**
      * The animation of an image's script that creates its shadow image.
      */
@@ -212,6 +221,7 @@ public final class CloneRenderScenario {
 
             writeSheet(red, this.getWidth() * scale, this.getHeight() * scale, output.resolve(this.name + "-" + mode + "-red.png"));
             writeSheet(blue, this.getWidth() * scale, this.getHeight() * scale, output.resolve(this.name + "-" + mode + "-blue.png"));
+
             Assertions.assertFalse(Arrays.equals(red, empty), mode + ": the unit draws pixels.");
             Assertions.assertFalse(Arrays.equals(red, blue), mode + ": the team color follows the player color.");
 
@@ -515,6 +525,7 @@ public final class CloneRenderScenario {
 
                 scene      = hdScene;
                 closeScene = hdScene::close;
+
                 world.setRenderScaleLimit(HdRenderAssets.Quality.HD.getScale());
             } else {
                 ClassicSceneRenderer classicScene = new ClassicSceneRenderer(world, resources, map.getTileset());
@@ -612,8 +623,8 @@ public final class CloneRenderScenario {
     }
 
     /**
-     * Draws the direction sheet cell by cell (each row's shadow image, main image, frame set and shadow offset; one column per direction) and writes
-     * it; checks that every cell of the Myriarch's rows draws.
+     * Draws the direction sheet cell by cell (each row's shadow image, main image, frame set and shadow offset; one column per direction) and
+     * writes it; checks that every cell of the Myriarch's rows draws.
      */
     private static void writeDirections(@NotNull WorldRenderer world, @NotNull SceneRenderer scene, int scale, @NotNull ByteBuffer pixels,
                                         int @NotNull [] @NotNull [] rows, @NotNull Path file) throws IOException {

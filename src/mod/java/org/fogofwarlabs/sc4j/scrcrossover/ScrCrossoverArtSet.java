@@ -19,9 +19,8 @@ public enum ScrCrossoverArtSet {
     UNITY_CHAN("unity-chan", 128, 9, 0, 9, AssetResolver.AssetSet.HD, true),
     /**
      * The flying giant dragon Myriarch: frames baked at HD2 (scale {@code 2}), which the HD renderer also draws, on the largest canvas a GRP
-     * frame holds that is a multiple of four, {@code 252} SD pixels; the body flies around the image position and its ground point lies
-     * {@code 42} pixels below it, where a native air unit's shadow lies ({@code imgul} shadow {@code 0 42} of the Mutalisk, Guardian and
-     * Battlecruiser), so its shadow image is drawn {@code 42} pixels below the image position; the selection circle lies under the body.
+     * frame holds that is a multiple of four, {@code 252} SD pixels; the body flies around the image position, its ground point and its shadow
+     * image lie {@code 42} pixels below it, as for the air units of the game, and the selection circle lies under the body.
      */
     MYRIARCH("myriarch", 252, 42, 42, 16, AssetResolver.AssetSet.HD2, true),
     /**
@@ -101,8 +100,10 @@ public enum ScrCrossoverArtSet {
     }
 
     /**
-     * @return the distance of the shadow image below the image position, in SD pixels: the shadow frames' ground point is the shadow image's
-     *         position, which the unit's script places this far below its own ({@code imgul})
+     * Returns the distance of the shadow image below the image position. The shadow frames' ground point is the shadow image's position, which
+     * the unit's script places this far below its own ({@code imgul}).
+     *
+     * @return the distance, in SD pixels
      */
     public int getShadowOffset() {
         return this.shadowOffset;
@@ -123,8 +124,10 @@ public enum ScrCrossoverArtSet {
     }
 
     /**
-     * @return the quality of the baked frames, {@link AssetResolver.AssetSet#HD} or {@link AssetResolver.AssetSet#HD2}: the frame files are made
-     *         for it and for every lower HD quality, and the higher qualities draw its file
+     * Returns the quality of the baked frames. The frame files are made for it and for every lower HD quality, and the higher qualities draw
+     * its file.
+     *
+     * @return {@link AssetResolver.AssetSet#HD} or {@link AssetResolver.AssetSet#HD2}
      */
     public AssetResolver.@NotNull AssetSet getBakedQuality() {
         return this.bakedQuality;
@@ -167,8 +170,10 @@ public enum ScrCrossoverArtSet {
     }
 
     /**
-     * @return the SD frames in true color: a PNG of {@link ScrCrossoverArtFiles#DIRECTIONS} canvases per row, one row per frame set, red, green, blue
-     *         and alpha
+     * Returns the SD frames in true color: a PNG of {@link ScrCrossoverArtFiles#DIRECTIONS} canvases per row, one row per frame set, with red,
+     * green, blue and alpha.
+     *
+     * @return the jar path
      */
     public @NotNull String getSdColors() {
         return this.getGraphicsFolder() + "sd-colors.png";
@@ -189,16 +194,19 @@ public enum ScrCrossoverArtSet {
     }
 
     /**
-     * @return the set of the overlay image the unit's attack creates at its overlay offsets ({@link #getOverlayOffsets()}), or {@code null} if the
-     *         unit has none
+     * Returns the set of the overlay image the unit's attack creates at its overlay offsets ({@link #getOverlayOffsets()}).
+     *
+     * @return the overlay set, or {@code null} if the unit has none
      */
     public @Nullable ScrCrossoverArtSet getOverlaySet() {
         return this == MYRIARCH ? MYRIARCH_FIRE : null;
     }
 
     /**
-     * @return the overlay offsets of the frames, when the set has an overlay set ({@link #getOverlaySet()}): the root of the overlay image per
-     *         frame of the unit's frames ({@link ScrCrossoverOverlayOffsets})
+     * Returns the overlay offsets of the frames, when the set has an overlay set ({@link #getOverlaySet()}): the root of the overlay image per
+     * frame of the unit's frames ({@link ScrCrossoverOverlayOffsets}).
+     *
+     * @return the jar path
      */
     public @NotNull String getOverlayOffsets() {
         return this.getGraphicsFolder() + "overlay-offsets.json";

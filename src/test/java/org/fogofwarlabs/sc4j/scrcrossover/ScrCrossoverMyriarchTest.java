@@ -6,10 +6,8 @@ import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
 
 /**
- * Tests the Myriarch of SC:R Crossover with the SC:R installation, inside the clone ({@link CloneRunScenario}): a Hive morphs into it in a live game
- * of the clone, takes off and then flies over terrain no ground unit stands on, attack-moves and breathes fire on ground and air units with its own
- * splashing weapon ({@link CloneMorphScenario}), and both clients of a LAN game of the clone stay in sync while their Hives morph into it and it
- * flies ({@code CloneLanMorphScenario}).
+ * Checks inside the clone ({@link CloneRunScenario}) that a Hive morphs into the Myriarch of SC:R Crossover, which flies and breathes fire
+ * ({@link CloneMorphScenario}), and that both clients of a LAN game stay in sync during the morph ({@code CloneLanMorphScenario}).
  */
 @RequiresInstallation
 final class ScrCrossoverMyriarchTest {

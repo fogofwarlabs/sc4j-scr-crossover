@@ -27,6 +27,7 @@ final class BakedAnimation {
     private static final @NotNull String DIRECTIONS_FIELD = "directions";
     private static final @NotNull String COUNT_FIELD = "count";
     private static final @NotNull String ANIMATIONS_FIELD = "animations";
+
     private static final @NotNull String FRAME_COUNT_FIELD = "frameCount";
     private static final @NotNull String FRAME_SIZE_FIELD = "frameSize";
     private static final @NotNull String PIVOT_FIELD = "pivot";
@@ -36,6 +37,7 @@ final class BakedAnimation {
     private static final @NotNull String HOLD_LAST_FRAME_FIELD = "holdLastFrame";
     private static final @NotNull String EMISSIVE_FRAMES_FIELD = "emissiveFrames";
     private static final @NotNull String ACTION_FRAMES_FIELD = "actionFrames";
+
     private static final int POINT_VALUES = 2;
 
     /**

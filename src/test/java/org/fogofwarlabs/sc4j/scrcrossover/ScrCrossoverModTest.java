@@ -22,22 +22,23 @@ import java.nio.file.Path;
 import java.util.Map;
 
 /**
- * Tests SC:R Crossover with the SC:R installation: the runtime loads its jar through the whole mod sequence (manifest, settings, the
- * installation check, registration) to the mod identity it logs, which is the clone's own and not the SC:R mod's; both mods use the one
- * saved StarCraft: Remastered folder of the install.
+ * Checks that the runtime loads SC:R Crossover with the SC:R installation through the whole mod sequence to a mod identity of its own,
+ * beside the SC:R mod in an install with one saved StarCraft: Remastered folder.
  */
 @RequiresInstallation
 final class ScrCrossoverModTest {
     private static final @NotNull String CROSSOVER_ID = "scr-crossover";
     private static final @NotNull String SCR_ID = "scr";
+
     private static final @NotNull String SHARED_GAME_FOLDER = "starcraft-remastered";
+
     /**
      * A headless task that no mod registers.
      */
     private static final @NotNull String MISSING_TASK = "missing-task";
 
     /**
-     * Runs the runtime with a mod jar of the install and a headless task the mod does not have, so the run ends after the mod identity when the
+     * Runs the runtime with a mod jar of the install and a headless task the mod does not have. The run ends after the mod identity, when the
      * runtime refuses the unknown task.
      *
      * @return the runtime's log of the run

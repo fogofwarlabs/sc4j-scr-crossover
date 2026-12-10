@@ -30,17 +30,18 @@ import java.io.IOException;
 import java.nio.file.Path;
 
 /**
- * Test code that runs inside the clone of SC:R Crossover ({@link CloneRunScenario}) and plays the Myriarch's morph in a live melee game of the clone:
- * the human Zerg player's start Hatchery morphs into a Lair and a Hive, then, with the Ultralisk Cavern and the Defiler Mound, into the Myriarch,
- * which then flies and breathes fire.
+ * Test code that runs inside the clone of SC:R Crossover ({@link CloneRunScenario}) and plays the Myriarch's morph in a live melee game of the
+ * clone: the human Zerg player's start Hatchery morphs into a Lair and a Hive, then, with the Ultralisk Cavern and the Defiler Mound, into the
+ * Myriarch, which then flies and breathes fire.
  */
 public final class CloneMorphScenario {
     /**
      * The id of the Myriarch: the second added type, after Unity-chan.
      */
     public static final int MYRIARCH_ID = ScrAddedUnitTypes.FIRST_ID + 1;
+
     /**
-     * The installed melee map, its scenario file and the seed of the live game.
+     * The installed melee map.
      */
     public static final @NotNull String MAP_NAME = "(2)Bottleneck.scm";
     /**
@@ -50,20 +51,24 @@ public final class CloneMorphScenario {
     private static final @NotNull String MAPS_FOLDER = "Maps";
     private static final int GAME_SEED = 0x2F6A1C35;
     private static final @NotNull String PLAYER_NAME = "tester";
+
     /**
      * The Myriarch's values the scenario checks: its hit points (in 1/256) and the morph's cost.
      */
     private static final int HIT_POINTS = 2000 << 8;
     private static final int MINERAL_COST = 400;
     private static final int GAS_COST = 400;
+
     /**
      * The tooltip of the disabled morph button in English and in Korean: the buildings the morph needs besides the Hive.
      */
     private static final @NotNull String MORPH_DISABLED_TEXT = "Myriarch Requires:\n   Ultralisk Cavern\n   Defiler Mound";
     private static final @NotNull String KOREAN_LOCALE = "koKR";
     private static final @NotNull String KOREAN_MORPH_DISABLED_TEXT = "미리아크 요구 사항:\n   울트라리스크 캐번\n   디파일러 마운드";
+
     private static final int VIEWPORT_WIDTH = 640;
     private static final int VIEWPORT_HEIGHT = 480;
+
     /**
      * The frame the scenario prepares the morphs, the frames a command needs, the frame limit of each morph and the frames the creep and Larvae
      * get to vanish after the Myriarch completes.
@@ -72,10 +77,12 @@ public final class CloneMorphScenario {
     private static final int COMMAND_FRAMES = 2;
     private static final int MORPH_FRAME_LIMIT = 1200;
     private static final int AFTERMATH_FRAMES = 2400;
+
     /**
      * The tiles around the Hive the creep test counts.
      */
     private static final int CREEP_TILE_RADIUS = 6;
+
     /**
      * The pixels the Myriarch flies and attack-moves from the Hive's place, the pixels it may stop short of the clicked position, and the frame
      * limit of a flight.
@@ -83,6 +90,7 @@ public final class CloneMorphScenario {
     private static final int MOVE_DISTANCE = 256;
     private static final int ARRIVAL_DISTANCE = 32;
     private static final int MOVE_FRAME_LIMIT = 900;
+
     /**
      * The walk cells around the Hive searched for terrain no ground unit stands on, the walk cells of the side of such a block, the least
      * distance of the block from the Hive in pixels, and the pixels of a walk cell.
@@ -91,6 +99,7 @@ public final class CloneMorphScenario {
     private static final int UNWALKABLE_BLOCK_CELLS = 6;
     private static final int UNWALKABLE_DISTANCE = 160;
     private static final int WALK_CELL_SIZE = 8;
+
     /**
      * The pixels beyond the flight's end the enemy Supply Depot is created at, the pixels above the Myriarch the enemy Science Vessels are created
      * at and between them, the breaths the fight scenario counts on a target, the frame limit of those breaths and the frames after the attack
@@ -102,6 +111,7 @@ public final class CloneMorphScenario {
     private static final int HIT_COUNT = 3;
     private static final int FIGHT_FRAME_LIMIT = 900;
     private static final int SETTLE_FRAMES = 60;
+
     /**
      * The splash shares of the fire breath's enemy splash: full damage inside the inner radius, half inside the medium one, a quarter inside the
      * outer one; a hit deals at least half a hit point.
@@ -112,11 +122,13 @@ public final class CloneMorphScenario {
      * The projectiles of one breath, each splashing the units around it.
      */
     private static final int BREATH_HITS = 3;
+
     /**
      * The most game frames the Myriarch's picture may stay one frame while it attacks: it hovers through the cooldown, no frame of its
      * animations waits longer than three game frames.
      */
     private static final int MAXIMUM_STILL_FRAMES = 4;
+
     /**
      * The fraction bits of hit points.
      */
@@ -155,8 +167,8 @@ public final class CloneMorphScenario {
 
             Assertions.assertEquals(HIT_POINTS, units.getHitPoints(MYRIARCH_ID));
             Assertions.assertTrue(ScrRequirementSystem.isAccepted(requirements.checkBuild(hive, MYRIARCH_ID, zerg.getPlayer())));
-            Assertions.assertFalse(ScrRequirementSystem.isAccepted(requirements.checkBuild(zerg.findUnits(ScrUnitIds.ZERG_DRONE).getFirst(), MYRIARCH_ID,
-                                                                                           zerg.getPlayer())));
+            Assertions.assertFalse(ScrRequirementSystem.isAccepted(requirements.checkBuild(zerg.findUnits(ScrUnitIds.ZERG_DRONE).getFirst(),
+                                                                                           MYRIARCH_ID, zerg.getPlayer())));
 
             int hiveX = hive.getPositionX();
             int hiveY = hive.getPositionY();
@@ -285,7 +297,8 @@ public final class CloneMorphScenario {
         Assertions.assertNotEquals(0, unit.getStatus() & UnitStatusFlags.FLYING);
         Assertions.assertTrue(Math.abs(unit.getPositionX() - positionX) <= ARRIVAL_DISTANCE &&
                               Math.abs(unit.getPositionY() - positionY) <= ARRIVAL_DISTANCE,
-                              () -> "the unit reaches " + positionX + "," + positionY + ", is at " + unit.getPositionX() + "," + unit.getPositionY());
+                              () -> "the unit reaches " + positionX + "," + positionY + ", is at " + unit.getPositionX() + "," +
+                                    unit.getPositionY());
     }
 
     /**

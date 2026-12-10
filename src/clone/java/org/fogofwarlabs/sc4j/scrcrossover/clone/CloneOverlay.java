@@ -33,22 +33,25 @@ public final class CloneOverlay {
     public static final @NotNull String ADDED = "added";
 
     private static final @NotNull String HASH_ALGORITHM = "SHA-256";
+    private static final byte CARRIAGE_RETURN = '\r';
+    private static final byte LINE_FEED = '\n';
+
     private static final @NotNull String LOCK_SEPARATOR = "  ";
     private static final @NotNull String LOCK_COMMENT = "#";
     private static final @NotNull List<@NotNull String> LOCK_HEADER = List.of(
             "# The SC:R mod files the overlay files are made from: the SHA-256 of each (line endings not counted), or \"added\" for a file",
             "# the SC:R mod does not have. The build stops when one of them changes; the acceptOverlay task records them again."
     );
+
     private static final @NotNull String OVERLAY_TASK = "overlayDiff";
     private static final @NotNull String ACCEPT_TASK = "acceptOverlay";
+
     private static final @NotNull String LIST_SEPARATOR = ", ";
     private static final char PATH_SEPARATOR = '/';
     /**
      * The folder of a module's main sources and resources, after the module folder; the clone copies only these.
      */
     private static final @NotNull String MAIN_SOURCES = "/src/main/";
-    private static final byte CARRIAGE_RETURN = '\r';
-    private static final byte LINE_FEED = '\n';
 
     /**
      * Lists the files of an overlay folder.
@@ -129,11 +132,12 @@ public final class CloneOverlay {
 
     /**
      * Checks the overlay against the lock and the SC:R mod.
+     * <p>
+     * A failed check throws an {@link IOException} with a one-line message.
      *
      * @param modFolder the SC:R mod folder, which holds the module folders
      * @param taskPath  the path prefix of the build's tasks named in the message, such as {@code :}
-     * @throws IOException if a file cannot be read, the lock does not record an overlay file or records one the overlay does not hold, or
-     *                     the SC:R mod file of an overlay file changed after it was recorded; the message is one plain line
+     * @throws IOException if a file cannot be read, the lock and the overlay files differ, or a recorded SC:R mod file changed
      */
     public void check(@NotNull Path modFolder, @NotNull String taskPath) throws IOException {
         List<String> paths = listPaths(this.overlayFolder);
@@ -268,6 +272,9 @@ public final class CloneOverlay {
 
     /**
      * Reads the lock: the recorded value of every path. A missing lock file records nothing.
+     *
+     * @return the recorded values by overlay path, in path order
+     * @throws IOException if the lock file cannot be read or holds a malformed line
      */
     private @NotNull Map<@NotNull String, @NotNull String> readLock() throws IOException {
         Map<String, String> lock = new TreeMap<>();

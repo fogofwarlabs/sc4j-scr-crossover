@@ -9,12 +9,12 @@ import org.fogofwarlabs.sc4j.scr.game.state.GameData;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Writes the unit and weapon values of SC:R Crossover into a game's own tables ({@link GameData#createGameCopy}), as changed DAT files would hold
- * them: the Terran Marine costs {@value #MARINE_MINERAL_COST} minerals and trains in {@value #MARINE_BUILD_TIME} frames, and its Gauss Rifle deals
- * {@value #GAUSS_RIFLE_DAMAGE} damage. Every other value stays the installation's.
+ * Writes the unit and weapon values of SC:R Crossover into a game's own tables ({@link GameData#createGameCopy}), as changed DAT files would
+ * hold them: the Terran Marine costs {@value #MARINE_MINERAL_COST} minerals and trains in {@value #MARINE_BUILD_TIME} frames, and its Gauss
+ * Rifle deals {@value #GAUSS_RIFLE_DAMAGE} damage. Every other value stays the installation's.
  * <p>
- * {@link ScrCrossoverContentExtension} calls it once per game, after the game's tables were copied from the installation and before a Use Map
- * Settings map's unit settings apply, so such a map's own values still replace these as they replace installed ones.
+ * {@link ScrCrossoverContentExtension} calls it once per game, after the game's tables are copied from the installation and before a Use Map
+ * Settings map's unit settings apply; such a map's own values replace these as they replace installed ones.
  */
 public final class ScrCrossoverValueUtils {
     /**
@@ -40,6 +40,7 @@ public final class ScrCrossoverValueUtils {
 
         units.set(UnitsDat.MINERAL_COST, ScrUnitIds.TERRAN_MARINE, MARINE_MINERAL_COST);
         units.set(UnitsDat.BUILD_TIME, ScrUnitIds.TERRAN_MARINE, MARINE_BUILD_TIME);
+
         game.getWeapons().set(WeaponsDat.DAMAGE_AMOUNT, ScrWeaponIds.GAUSS_RIFLE, GAUSS_RIFLE_DAMAGE);
     }
 

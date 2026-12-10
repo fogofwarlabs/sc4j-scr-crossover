@@ -7,10 +7,8 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 /**
- * Tests the added Terran unit of SC:R Crossover with the SC:R installation, inside the clone ({@link CloneRunScenario}, {@link CloneGameScenario}):
- * its registration with its values, references and graphics; its training at the Barracks from a written replay, whose playback is the same in two
- * runs of the clone; its walk, fight and death through its own animations; and a game against the computer player with the unit on both sides,
- * the same in two runs of the clone, also in a long game with the Marine's upgrades and Medics on both sides.
+ * Checks inside the clone ({@link CloneRunScenario}, {@link CloneGameScenario}) that the added Terran unit of SC:R Crossover registers,
+ * trains, walks, fights, dies and follows commands, and that its games play the same in two runs of the clone.
  */
 @RequiresInstallation
 final class ScrCrossoverUnitUtilsTest {

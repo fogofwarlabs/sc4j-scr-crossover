@@ -18,9 +18,8 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * Tests the value changes of SC:R Crossover with the SC:R installation: the game that the clone's replay runtime creates from a melee replay holds
- * the crossover's unit and weapon values in its own tables and the installation's values everywhere else, while the same game of the SC:R mod holds
- * the installation's values only. Both mods run from their built jars in their own mod class loaders ({@link ModJarScenario}).
+ * Checks that a game of SC:R Crossover, run from its built jar ({@link ModJarScenario}), holds the crossover's unit and weapon values in its
+ * own tables and the installed values elsewhere, while the same game of the SC:R mod holds the installed values only.
  */
 @RequiresInstallation
 final class ScrCrossoverValueUtilsTest {

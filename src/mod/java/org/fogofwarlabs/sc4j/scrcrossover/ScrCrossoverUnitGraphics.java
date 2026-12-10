@@ -31,25 +31,23 @@ import java.util.List;
 import java.util.function.Function;
 
 /**
- * The graphics and interface art of an added unit of SC:R Crossover, registered from one art set ({@link ScrCrossoverArtSet}) into the installed
- * data: the shadow image, the script made from the set's animations, the unit image, the sprite and the flingy entry, the portrait, the command icon
- * and the wireframe. The unit types ({@link ScrCrossoverUnitUtils}, {@link ScrCrossoverMyriarchUtils}) name the registered entries.
+ * The graphics and interface art of an added unit of SC:R Crossover, registered from one art set ({@link ScrCrossoverArtSet}) into the
+ * installed data: the shadow image, the script made from the set's animations, the unit image, the sprite and the flingy entry, the portrait,
+ * the command icon and the wireframe. The unit types ({@link ScrCrossoverUnitUtils}, {@link ScrCrossoverMyriarchUtils}) name the registered
+ * entries.
  * <p>
- * The script plays the animations {@value #IDLE}, {@value #WALK}, {@value #ATTACK} and {@value #DEATH}: idle in its play order (with the shadow image
- * created first, {@link ScrCrossoverArtSet#getShadowOffset()} below the image position), the walk (moving the unit by its walk step per game frame
- * when its flingy entry lets the script move it), the ground and the air attack, whose first action frame plays the attack's instructions
- * ({@link Attack}: the attack of a native weapon type's own script, or the mod's own instructions such as an overlay and shifted projectiles), and
- * the death with the voice's death sound, holding its last frame. A set with overlay offsets ({@link ScrCrossoverArtSet#getOverlayOffsets()}) gives
- * the unit image those offsets as its attack overlay table, where the attack's {@code imgoluselo} creates an overlay image
- * ({@link #registerOverlay}).
+ * The script plays the animations {@value #IDLE}, {@value #WALK}, {@value #ATTACK} and {@value #DEATH}: idle in its play order (with the
+ * shadow image created first, {@link ScrCrossoverArtSet#getShadowOffset()} below the image position), the walk (moving the unit by its walk
+ * step per game frame when its flingy entry lets the script move it), the ground and the air attack, whose first action frame plays the
+ * attack's instructions ({@link Attack}: the attack of a native weapon type's own script, or the mod's own instructions such as an overlay and
+ * shifted projectiles), and the death with the voice's death sound, holding its last frame. A set with overlay offsets
+ * ({@link ScrCrossoverArtSet#getOverlayOffsets()}) gives the unit image those offsets as its attack overlay table, where the attack's
+ * {@code imgoluselo} creates an overlay image ({@link #registerOverlay}).
  * <p>
- * Every animation's code ends in a loop or {@code end}: the code blocks follow each other, so a block that ran past its last instruction would run
- * the next block. A ground unit's attack ends with {@code ignorerest}, which, when the order has no target unit any more, starts the attack's way to
- * idle and goes on with the instruction after it; as in the native unit scripts, the idle loop follows it there. Without it the unit would run the
- * next block, another attack with an unbreakable part, while its animation is already the way to idle, and a walk started then would leave that part
- * unbreakable for good: the unit would walk on the spot and take no command. A flying unit's attack (its base type flies) goes on into its idle loop
- * after {@code gotorepeatattk}, as the native air attackers' scripts (the Mutalisk's, the Guardian's) jump back to theirs: it keeps hovering through
- * the weapon's cooldown, and the repeated attack plays the whole attack again from its first frame, a hover pose.
+ * Every animation's code ends in a loop or {@code end}, as the code blocks follow each other. A ground unit's attack ends with
+ * {@code ignorerest} followed by the idle loop: when the order has no target unit, {@code ignorerest} starts the attack's way to idle and goes
+ * on into the idle loop. A flying unit's attack (its base type flies) goes on into its idle loop after {@code gotorepeatattk}: it hovers
+ * through the weapon's cooldown, and the repeated attack plays the whole attack from its first frame.
  */
 public final class ScrCrossoverUnitGraphics {
     /**
@@ -67,10 +65,12 @@ public final class ScrCrossoverUnitGraphics {
     private static final int ANIMATION_AIR_ATTACK_TO_IDLE = 9;
     private static final int ANIMATION_WALKING = 11;
     private static final int ANIMATION_WALKING_TO_IDLE = 12;
+
     /**
      * The {@code images.dat} draw function that draws an image's frames as they are.
      */
     private static final int NORMAL_DRAW_FUNCTION = 0;
+
     /**
      * The sound opcodes a native script plays a shot or death sound with.
      */
@@ -87,6 +87,7 @@ public final class ScrCrossoverUnitGraphics {
     private static final @NotNull String DEATH = "death";
     private static final @NotNull String LOOP_LABEL = "loop";
     private static final @NotNull String SHADOW_SUFFIX = "-shadow";
+
     /**
      * The game frames the last death frame stays before the sprite ends.
      */
@@ -197,8 +198,7 @@ public final class ScrCrossoverUnitGraphics {
         IscriptInstruction deathSound = findInstruction(gameData, ScrUnits.getNativeId(voiceType), ANIMATION_DEATH, SOUND_OPCODES);
         int movementControl = walkStep == 0 ? ScrFlingyTypeView.MOVEMENT_CONTROL_FLINGY : ScrFlingyTypeView.MOVEMENT_CONTROL_ISCRIPT;
 
-        // A unit moved by its script takes its speed from the move steps of its walk; one moved by its flingy entry from that entry's top speed,
-        // acceleration and halt distance, which a flingy entry moved by its script does not hold.
+        // The flingy entry's movement control matches the walk: the script's move steps or the flingy entry's speed values move the unit.
         if (gameData.getFlingyTypes().getMovementControl(baseFlingy) != movementControl) {
             throw Exceptions.newIllegalArgumentException("The walk of {0} (walk step {1}) needs a flingy entry of movement control {2}, " +
                                                          "flingy {3} has {4}.",

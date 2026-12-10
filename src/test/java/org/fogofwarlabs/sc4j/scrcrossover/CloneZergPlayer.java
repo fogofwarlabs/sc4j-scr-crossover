@@ -27,9 +27,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The local Zerg player of a live game of the clone (single player or one client of a LAN game) that the morph scenarios drive: the preparation of
- * the morph (resources, fast building, the completed Zerg tech buildings and Overlords), its commands (selection, building morph) and queries of its
- * units and of the creep.
+ * The local Zerg player of a live game of the clone (single player or one client of a LAN game) that the morph scenarios drive: the
+ * preparation of the morph (resources, fast building, the completed Zerg tech buildings and Overlords), its commands (selection, building
+ * morph) and queries of its units and of the creep.
  */
 public final class CloneZergPlayer {
     /**
@@ -42,16 +42,19 @@ public final class CloneZergPlayer {
                                                                        {ScrUnitIds.ZERG_DEFILER_MOUND, 160, 128},
                                                                        {ScrUnitIds.ZERG_OVERLORD, 0, -96},
                                                                        {ScrUnitIds.ZERG_OVERLORD, 0, 96}};
+
     /**
      * The elements of a prepared unit: its type and its offset from the Hatchery.
      */
     private static final int PREPARED_TYPE = 0;
     private static final int PREPARED_OFFSET_X = 1;
     private static final int PREPARED_OFFSET_Y = 2;
+
     /**
      * The minerals and gas the player gets for the Lair, Hive and Myriarch morphs.
      */
     private static final int RESOURCES = 5000;
+
     /**
      * The selection command of one unit: the unit count, then the handle.
      */
@@ -119,9 +122,9 @@ public final class CloneZergPlayer {
     }
 
     /**
-     * Prepares the morphs of players inside a command dispatch, as a game's own step: each player gets {@link #RESOURCES} minerals and gas and the
-     * completed tech buildings and Overlords beside its start Hatchery, and the game builds sixteen times as fast (the Operation Cwal flag, which a
-     * game of several humans takes from no cheat). Every client of a game must do it for the same players in the same frame.
+     * Prepares the morphs of players inside a command dispatch, as a game's own step: each player gets {@link #RESOURCES} minerals and gas and
+     * the completed tech buildings and Overlords beside its start Hatchery, and the game builds sixteen times as fast (the Operation Cwal flag).
+     * Every client of a game must do it for the same players in the same frame.
      *
      * @param players the players, in the same order on every client
      */
@@ -129,6 +132,7 @@ public final class CloneZergPlayer {
         GameFrame frame = this.game.getFrame();
 
         Assertions.assertNotNull(frame);
+
         RunningGameScenario.runInCommandDispatch(this.runtime, () -> {
             frame.getVisibility().setCheatFlags(frame.getVisibility().getCheatFlags() | GameCheats.OPERATION_CWAL);
 
@@ -138,6 +142,7 @@ public final class CloneZergPlayer {
 
                 Assertions.assertNotNull(state);
                 Assertions.assertEquals(1, hatcheries.size(), "player " + owner + " has one Hatchery");
+
                 state.setMinerals(RESOURCES);
                 state.setGas(RESOURCES);
 

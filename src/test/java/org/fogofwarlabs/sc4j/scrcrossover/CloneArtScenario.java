@@ -16,8 +16,8 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * Test code that runs inside the clone of SC:R Crossover ({@link CloneRunScenario}) and checks the SD frames of every art set, registered as a unit
- * or not: the crossover's art file reader of the jar makes them from the installation's palettes.
+ * Test code that runs inside the clone of SC:R Crossover ({@link CloneRunScenario}) and checks the SD frames of every art set, registered as a
+ * unit or not: the crossover's art file reader of the jar makes them from the installation's palettes.
  */
 public final class CloneArtScenario {
     /**
@@ -28,8 +28,10 @@ public final class CloneArtScenario {
      * The crossover's graphics class in the jar, whose {@code createFiles} creates the art file reader.
      */
     private static final @NotNull String UNIT_GRAPHICS_CLASS = "org.fogofwarlabs.sc4j.scrcrossover.ScrCrossoverUnitGraphics";
+
     private static final int DIRECTIONS = 17;
     private static final int MAXIMUM_GRP_SIZE = 255;
+
     private static final int FIRST_TEAM_INDEX = 8;
     private static final int LAST_TEAM_INDEX = 15;
     private static final int FIRST_UNIT_INDEX = 16;

@@ -7,8 +7,10 @@ import org.fogofwarlabs.sc4j.scr.content.ScrRaceIds;
 import org.fogofwarlabs.sc4j.scr.game.player.PlayerTable;
 import org.fogofwarlabs.sc4j.scr.game.player.PlayerTypes;
 import org.fogofwarlabs.sc4j.scr.game.session.setup.PlayerSlots;
-import org.fogofwarlabs.sc4j.scr.net.lan.LanGameOptions;
 import org.fogofwarlabs.sc4j.scr.net.lan.LanLobby;
+import org.fogofwarlabs.sc4j.scr.net.lan.LobbyTable;
+import org.fogofwarlabs.sc4j.scr.net.room.RoomGameOptions;
+import org.fogofwarlabs.sc4j.scr.net.room.ScrGameRoom;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.Assertions;
@@ -24,11 +26,8 @@ import java.util.function.BiConsumer;
 import java.util.function.IntSupplier;
 
 /**
- * Tests the LAN join between SC:R Crossover and the SC:R mod on 127.0.0.1 without discovery: the LAN lobby, provider session and game socket of each
- * mod come from its built jar in its own mod class loader ({@link ModJarScenario}) and run over a loopback UDP endpoint. A LAN host of either
- * mod refuses a joiner of the other with the native version refusal, and accepts a joiner of its own mod.
- * <p>
- * The two mods' classes share only the engine's types (such as {@link LobbyState}) with the test.
+ * Checks that a LAN host of SC:R Crossover or of the SC:R mod, each loaded from its built jar ({@link ModJarScenario}) on a loopback UDP
+ * endpoint, refuses a joiner of the other mod with the version refusal and accepts a joiner of its own mod.
  */
 final class ScrCrossoverLanJoinTest {
     private static final @NotNull String SCR_ID = "scr";
@@ -40,6 +39,7 @@ final class ScrCrossoverLanJoinTest {
     private static final @NotNull String LAN_LOBBY_SETUP = LAN_LOBBY + "$Setup";
     private static final @NotNull String PLAYER_RECORD = "org.fogofwarlabs.sc4j.scr.game.session.setup.MeleeGameSetup$PlayerRecord";
     private static final @NotNull String PLAYER_SLOTS = "org.fogofwarlabs.sc4j.scr.game.session.setup.PlayerSlots";
+
     private static final @NotNull String JOIN_VERSION_FIELD = "JOIN_VERSION";
     /**
      * The join version of the crossover's overlay of {@code lan-lobby.properties}.
@@ -48,9 +48,9 @@ final class ScrCrossoverLanJoinTest {
     private static final @NotNull String JOINED_STATE = "JOINED";
 
     /**
-     * The refusal code of the host's refusal message for a joiner with another lobby join version (version mismatch).
+     * The lobby error of the host's refusal of a joiner with another lobby join version.
      */
-    private static final int VERSION_REFUSAL = 7;
+    private static final @NotNull String VERSION_REFUSAL = ScrGameRoom.LobbyError.VERSION_MISMATCH.name();
     /**
      * The opaque player block of the joined-game command.
      */
@@ -84,7 +84,7 @@ final class ScrCrossoverLanJoinTest {
             ModLanPeer peer = new ModLanPeer(modId, jar);
 
             peer.mod.invoke(peer.session, "createGame", "game", "statistics", "", PlayerTable.PLAYABLE_PLAYER_SLOTS, 0, 0, 0,
-                            LanGameOptions.MELEE.encode(), "host", "");
+                            RoomGameOptions.MELEE.encode(), "host", "");
             peer.lobby = peer.createLobby(peer.createSetup(), "host");
 
             return peer;
@@ -123,8 +123,11 @@ final class ScrCrossoverLanJoinTest {
             this.lobby = null;
         }
 
-        private int getRefusal() throws ReflectiveOperationException {
-            return (Integer) ModJarScenario.require(this.mod.invoke(this.requireLobby(), "getRefusal"));
+        /**
+         * @return the name of the lobby error that ended the lobby, {@code null} while it has none
+         */
+        private @Nullable String getLobbyError() throws ReflectiveOperationException {
+            return this.mod.invoke(this.requireLobby(), "getLobbyError") instanceof Enum<?> error ? error.name() : null;
         }
 
         private @NotNull Object requireLobby() {
@@ -153,7 +156,7 @@ final class ScrCrossoverLanJoinTest {
             Object gameLobby = this.requireLobby();
             int count = 0;
 
-            for (int index = 0; index < LanLobby.RECORDS; index++) {
+            for (int index = 0; index < LobbyTable.RECORDS; index++) {
                 Object record = ModJarScenario.require(this.mod.invoke(gameLobby, "getRecord", index));
                 Object playerId = ModJarScenario.require(this.mod.invoke(record, "getPlayerId"));
 
@@ -204,16 +207,16 @@ final class ScrCrossoverLanJoinTest {
          * Creates the host's lobby table in the mod's own classes.
          */
         private @NotNull Object createSetup() throws ReflectiveOperationException {
-            Object records = Array.newInstance(this.mod.loadClass(PLAYER_RECORD), LanLobby.RECORDS);
+            Object records = Array.newInstance(this.mod.loadClass(PLAYER_RECORD), LobbyTable.RECORDS);
             byte[] template = HexFormat.of().parseHex(TEMPLATE_BYTES);
 
-            for (int slot = 0; slot < LanLobby.RECORDS; slot++) {
+            for (int slot = 0; slot < LobbyTable.RECORDS; slot++) {
                 Object record;
 
                 if (slot == HOST_SLOT) {
                     record = this.mod.construct(PLAYER_RECORD, HOST_PLAYER, PlayerTypes.HUMAN, ScrRaceIds.RANDOM, MELEE_FORCE, "host");
                 } else if (slot == OPEN_SLOT) {
-                    record = this.mod.construct(PLAYER_RECORD, NO_PLAYER, LanLobby.TYPE_OPEN, ScrRaceIds.RANDOM, MELEE_FORCE, "");
+                    record = this.mod.construct(PLAYER_RECORD, NO_PLAYER, LobbyTable.TYPE_OPEN, ScrRaceIds.RANDOM, MELEE_FORCE, "");
                 } else {
                     record = this.mod.construct(PLAYER_RECORD, NO_PLAYER,
                                                 slot < PlayerTable.PLAYABLE_PLAYER_SLOTS ? PlayerTypes.NONE : PlayerTypes.CLOSED, 0, 0, "");
@@ -225,7 +228,7 @@ final class ScrCrossoverLanJoinTest {
             return this.mod.construct(LAN_LOBBY_SETUP, TILESET,
                                       MAP_SIZE, MAP_SIZE,
                                       template, template, template,
-                                      new byte[LanLobby.RECORDS], new byte[FORCE_FLAGS_SIZE],
+                                      new byte[LobbyTable.RECORDS], new byte[FORCE_FLAGS_SIZE],
                                       new byte[0],
                                       records,
                                       MAP_FILE_NAME, 1, 1);
@@ -265,7 +268,7 @@ final class ScrCrossoverLanJoinTest {
              ModLanPeer joiner = ModLanPeer.openJoiner(CROSSOVER_ID, ScrCrossoverTestResources.getModJar(), host)) {
             settle(host, joiner);
 
-            Assertions.assertEquals(VERSION_REFUSAL, joiner.getRefusal());
+            Assertions.assertEquals(VERSION_REFUSAL, joiner.getLobbyError());
             Assertions.assertEquals(LobbyState.REFUSED, joiner.getLobbyState());
             Assertions.assertEquals(1, host.countMembers(), "the SC:R host holds only itself");
         }
@@ -277,7 +280,7 @@ final class ScrCrossoverLanJoinTest {
              ModLanPeer joiner = ModLanPeer.openJoiner(SCR_ID, ScrCrossoverTestResources.getScrModJar(), host)) {
             settle(host, joiner);
 
-            Assertions.assertEquals(VERSION_REFUSAL, joiner.getRefusal());
+            Assertions.assertEquals(VERSION_REFUSAL, joiner.getLobbyError());
             Assertions.assertEquals(LobbyState.REFUSED, joiner.getLobbyState());
             Assertions.assertEquals(1, host.countMembers(), "the crossover host holds only itself");
         }
@@ -292,7 +295,7 @@ final class ScrCrossoverLanJoinTest {
                  ModLanPeer joiner = ModLanPeer.openJoiner(modId, jar, host)) {
                 settle(host, joiner);
 
-                Assertions.assertEquals(LanLobby.NO_REFUSAL, joiner.getRefusal(), modId);
+                Assertions.assertNull(joiner.getLobbyError(), modId);
                 Assertions.assertTrue(joiner.holdsLocalSlot(), modId);
                 Assertions.assertEquals(2, host.countMembers(), modId);
             }

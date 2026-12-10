@@ -28,38 +28,40 @@ import java.util.jar.JarFile;
 import java.util.stream.Stream;
 
 /**
- * Tests the added units' graphics that the art converter wrote into the built jar of SC:R Crossover for every art set ({@code ScrCrossoverArtSet},
- * each with a {@code metadata.json} in its folder of {@code third-party}) against the set's baked frames: the frame files of the unit or overlay (six
- * layers, seven with an emissive frame) and of a unit's shadow hold one canvas-placed frame per direction of every frame set, inside the canvas and
- * aligned for block compression, for the baked quality and every lower HD quality; the SD images hold one canvas per frame; the animations
- * follow the metadata's order, play order, durations and action frames; a unit with an overlay has one overlay offset per frame; and the jar
- * carries each unit set's NOTICE and license files but none of the baked frames.
+ * Checks that the graphics, animations, overlay offsets, interface art, NOTICE and license files that the art converter writes into the
+ * built jar of SC:R Crossover match every art set's baked frames and metadata, and that the jar holds none of the baked frames.
  */
 final class ArtConverterTest {
     private static final @NotNull String THIRD_PARTY = "third-party/";
     private static final @NotNull String METADATA = "metadata.json";
+
     private static final @NotNull List<@NotNull String> MAIN_LAYERS = List.of("diffuse", "bright", "teamcolor", "emissive", "normal", "specular",
                                                                               "ao_depth");
     private static final @NotNull String EMISSIVE = "emissive";
+
     private static final @NotNull List<@NotNull String> HD_QUALITIES = List.of("hd", "hd2");
     private static final @NotNull List<@NotNull String> QUALITIES = List.of("sd", "hd2", "hd");
     private static final @NotNull List<@NotNull String> CLIPS = List.of("Fid00", "Fid01", "Fid02", "Fid03", "Tlk00", "Tlk01", "Tlk02");
+
     private static final @NotNull List<@NotNull String> UNIT_SETS = List.of("unity-chan", "myriarch");
     /**
      * The overlay sets (an overlay image's frames, no shadow and no interface art) and the unit set whose overlay offsets place each.
      */
     private static final @NotNull Map<@NotNull String, @NotNull String> OVERLAY_SETS = Map.of("myriarch/fire", "myriarch");
     private static final @NotNull String OVERLAY_OFFSETS = "overlay-offsets.json";
+
     private static final int DIRECTIONS = 17;
     private static final int UNITS_PER_SD_PIXEL = 4;
     private static final int CANVAS_PLACED = 1;
     private static final int HD2_BLOCK_UNITS = 8;
     private static final int GAME_FRAME_MILLISECONDS = 42;
     private static final int MAXIMUM_GRP_SIZE = 255;
+
     /**
      * The folder depth of a set's metadata under the art folder: a unit set's folder or an overlay set's folder inside it.
      */
     private static final int METADATA_DEPTH = 3;
+
     /**
      * The bands of the SD colors (red, green, blue and alpha) and of the SD masks, and the channels of a decoded texture.
      */

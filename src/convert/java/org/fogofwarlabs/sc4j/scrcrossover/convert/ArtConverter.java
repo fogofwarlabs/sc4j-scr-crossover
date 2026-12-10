@@ -20,17 +20,14 @@ import java.util.*;
 /**
  * Converts the baked frames of the art sets of SC:R Crossover ({@link ScrCrossoverArtSet}) into the added units' graphics of its jar
  * ({@link ScrCrossoverArtFiles}) at build time. The input of a set is its folder {@code third-party/<name>}: {@code metadata.json}
- * ({@link BakedAnimation}) and per animation, direction and frame the PNG files of the color, the team color mask, the ground shadow and the lighting
- * layers, at the set's baked quality (in the folder {@code hd} or {@code hd2}). The output folder receives the set's files:
+ * ({@link BakedAnimation}) and per animation, direction and frame the PNG files of the color, the team color mask, the ground shadow and the
+ * lighting layers, at the set's baked quality (in the folder {@code hd} or {@code hd2}). The output folder receives the set's files:
  * <ul>
  *     <li>the unit's frame files of the baked quality and of every lower HD quality with the layers {@code diffuse} (the color), {@code bright}
  *     (the albedo), {@code teamcolor} (the mask), {@code emissive} (only when a baked frame has one), {@code normal}, {@code specular} and
- *     {@code ao_depth}, the team color area of {@code diffuse} and {@code bright} turned light gray by its brightness ({@link #TEAM_GRAY_GAIN}) so
- *     that the renderer tints it with the player color; {@code normal} and {@code ao_depth} in the channel layout of the installed unit frames:
- *     the renderer reads the normal's x from red and its y from alpha, and the AO from green and the depth from alpha, and the installed frames
- *     keep the other channels black. The bake's viewing copies in those channels are cleared, because a DXT5 color block shares one index per
- *     pixel between red, green and blue: uncorrelated copies of y and z next to x would cost the x values their steps and leave visible block
- *     edges under lighting;</li>
+ *     {@code ao_depth}; the team color area of {@code diffuse} and {@code bright} is turned light gray by its brightness
+ *     ({@link #TEAM_GRAY_GAIN}); {@code normal} holds the normal's x in red and its y in alpha, {@code ao_depth} the AO in green and the depth
+ *     in alpha, and the other channels of both are zero;</li>
  *     <li>the shadow's frame files of the same qualities, black with the baked shadow's alpha times {@link #SHADOW_STRENGTH_GAIN}, the ground
  *     point at the shadow image's position ({@link ScrCrossoverArtSet#getShadowOffset()} below the unit's);</li>
  *     <li>the SD frames in true color and their masks, the baked frames scaled down to one pixel per SD pixel, for the palette quantization when
@@ -40,10 +37,11 @@ import java.util.*;
  *     <li>the overlay offsets ({@link ScrCrossoverOverlayOffsets}) when the set's folder has them ({@value #OVERLAY_OFFSETS}: per animation, frame
  *     and direction the overlay's root in SD pixels from the image position), in the order of the frame files.</li>
  * </ul>
+ * <p>
  * An overlay image's set ({@link ScrCrossoverArtSet#isUnit()} {@code false}) has no shadow and no interface art.
- * Frame {@code n} of the files is direction {@code n % 17} of frame set {@code n / 17}. Every baked frame is cut to the box of its visible pixels,
- * widened to whole compressed blocks of the HD2 texture so that no block of any written texture holds two frames, and placed by its offset in the
- * set's canvas ({@link ImageFileWriterUtils#ANIM_FRAME_CANVAS_PLACED}). The output depends on the input files only.
+ * Frame {@code n} of the files is direction {@code n % 17} of frame set {@code n / 17}. Every baked frame is cut to the box of its visible
+ * pixels, widened to whole compressed blocks of the HD2 texture (no block of a written texture holds two frames), and placed by its offset in
+ * the set's canvas ({@link ImageFileWriterUtils#ANIM_FRAME_CANVAS_PLACED}). The output depends on the input files only.
  * <p>
  * Arguments: the folder of the art sets ({@code third-party}) and the output folder; every art set is converted.
  */
@@ -53,7 +51,7 @@ public final class ArtConverter {
      */
     public static final double TEAM_GRAY_GAIN = 1.4;
     /**
-     * The gain of the baked shadow's alpha (at most half opacity): the renderer applies its own shadow strength to the HD shadow's alpha.
+     * The gain of the baked shadow's alpha, which is at most half opacity.
      */
     public static final int SHADOW_STRENGTH_GAIN = 2;
     /**
@@ -66,6 +64,7 @@ public final class ArtConverter {
     public static final int MAXIMUM_ATLAS_SIZE = 16384;
 
     private static final int ARGUMENT_COUNT = 2;
+
     private static final @NotNull String METADATA = "metadata.json";
     private static final @NotNull String OVERLAY_OFFSETS = "overlay-offsets.json";
     private static final @NotNull String OFFSET_ANIMATIONS_FIELD = "animations";
@@ -73,6 +72,7 @@ public final class ArtConverter {
     private static final @NotNull String PNG_EXTENSION = ".png";
     private static final @NotNull String MASK_SUFFIX = "_mask";
     private static final @NotNull String SHADOW_SUFFIX = "_shadow";
+
     private static final @NotNull String ICON_FOLDER = "icon";
     private static final @NotNull String COMMAND_ICON_FILE = "cmdicon.png";
     private static final @NotNull String WIREFRAME_FOLDER = "wireframe";
@@ -128,6 +128,7 @@ public final class ArtConverter {
      */
     private static final int ATLAS_WIDTH = 2048;
     private static final int BLOCK_SIZE = 4;
+
     private static final double RED_LUMINANCE = 0.299;
     private static final double GREEN_LUMINANCE = 0.587;
     private static final double BLUE_LUMINANCE = 0.114;

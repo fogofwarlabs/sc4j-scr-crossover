@@ -21,7 +21,7 @@ import java.util.List;
 /**
  * Runs the classes of one built mod jar in its own mod class loader, as the runtime loads a mod: the platform and engine packages come only
  * from the test's class loader, every other class and resource from the jar first. The mod's classes share only the engine's types with the
- * test, so the test reaches the mod's own public API by reflection: by class name, member name and the arguments, whose count and types select
+ * test; the test reaches the mod's own public API by reflection: by class name, member name and the arguments, whose count and types select
  * the public method or constructor.
  */
 final class ModJarScenario implements AutoCloseable {
@@ -38,7 +38,9 @@ final class ModJarScenario implements AutoCloseable {
      * The package prefixes of the classes a mod jar holds: the SC:R mod's and the crossover's own.
      */
     private static final @NotNull List<@NotNull String> MOD_PACKAGES = List.of("org.fogofwarlabs.sc4j.scr.", "org.fogofwarlabs.sc4j.scrcrossover.");
+
     private static final @NotNull String CLASS_LOADER_NAME_PREFIX = "mod:";
+
     private static final char PACKAGE_SEPARATOR = '.';
     private static final char RESOURCE_SEPARATOR = '/';
 

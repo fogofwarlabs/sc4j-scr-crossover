@@ -23,19 +23,18 @@ import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 
 /**
- * Tests the built jar of SC:R Crossover against the built SC:R mod jar: it holds every entry of the SC:R mod jar plus only the crossover's own
- * classes (package {@code org.fogofwarlabs.sc4j.scrcrossover}), the service file that names its content extension, the art sets' folders
- * ({@code third-party/<set>/}) and the files the overlay adds, and of the shared entries exactly the files the overlay replaces differ
- * (a replaced source as its class and nested classes) besides the notice of each build ({@code META-INF/NOTICE}); its manifest has its
- * own mod id with the SC:R mod's entry, engine version and settings; and its mod identity differs from the SC:R mod's first in the mod id.
+ * Checks that the built jar of SC:R Crossover holds every entry of the SC:R mod jar and differs only in its own classes, art sets and overlay
+ * files, and that its manifest and mod identity differ from the SC:R mod's in the mod id.
  */
 final class ScrCrossoverJarTest {
     private static final @NotNull String MOD_ID = "scr-crossover";
+
     private static final @NotNull String RESOURCES_FOLDER = "/src/main/resources/";
     private static final @NotNull String SOURCES_FOLDER = "/src/main/java/";
     private static final @NotNull String SOURCE_SUFFIX = ".java";
     private static final @NotNull String CLASS_SUFFIX = ".class";
     private static final @NotNull String NESTED_CLASS_SEPARATOR = "$";
+
     private static final @NotNull String CROSSOVER_PACKAGE_FOLDER = "org/fogofwarlabs/sc4j/scrcrossover/";
     private static final @NotNull String ART_FOLDER = "third-party/";
     private static final @NotNull String EXTENSION_SERVICE = "META-INF/services/org.fogofwarlabs.sc4j.scr.game.extension.ScrContentExtension";
@@ -65,6 +64,7 @@ final class ScrCrossoverJarTest {
                 overlaid.add(path.substring(resources + RESOURCES_FOLDER.length()));
             } else {
                 Assertions.assertTrue(sources > 0 && path.endsWith(SOURCE_SUFFIX), () -> "the overlay holds a main source or resource: " + path);
+
                 overlaid.add(path.substring(sources + SOURCES_FOLDER.length(), path.length() - SOURCE_SUFFIX.length()) + CLASS_SUFFIX);
             }
         }

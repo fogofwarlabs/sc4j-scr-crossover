@@ -12,15 +12,17 @@ import java.nio.file.Path;
 import java.util.List;
 
 /**
- * Tests the overlay of a clone: its files replace cloned files or add new ones, the lock records the SC:R mod file each one was made from,
- * a changed or unrecorded SC:R mod file stops the clone with one plain line, the difference shows the base then, the base now and the overlay,
- * and accepting records the files again.
+ * Checks that the overlay files of a clone replace cloned files or add new ones, that the lock records the SC:R mod file each one is made
+ * from, that a changed or unrecorded SC:R mod file stops the clone with one plain line, that the difference shows the base then, the base now
+ * and the overlay, and that accepting records the files again.
  */
 final class CloneOverlayTest {
     private static final @NotNull String TASK_PATH = ":my-mod:";
+
     private static final @NotNull String REPLACED = "module/src/main/resources/settings.txt";
     private static final @NotNull String ADDED = "module/src/main/resources/added.txt";
     private static final @NotNull String UNTOUCHED = "module/src/main/resources/untouched.txt";
+
     private static final @NotNull String BASE = "first\nsecond\nthird\n";
     private static final @NotNull String CHANGED_BASE = "first\nsecond changed\nthird\n";
     private static final @NotNull String OVERLAY = "first\nsecond\nthird\nfourth\n";

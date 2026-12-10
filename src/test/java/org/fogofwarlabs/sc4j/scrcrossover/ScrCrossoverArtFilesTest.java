@@ -8,10 +8,9 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 /**
- * Tests that the SD frames of every art set of SC:R Crossover are made from the installation's palettes ({@link CloneArtScenario}), and that the
- * added units' graphics (Unity-chan, and the Myriarch beside a Hive) draw in the SD renderer (frames the clone quantizes to the installation's
- * palettes), in the HD renderer and in the HD renderer with lighting, with their team color, and that the Myriarch of a live game walks and dies
- * with its shadow, inside the clone ({@link CloneRenderScenario}); the sample sheets go into the result directory of the test task.
+ * Checks inside the clone that the SD frames of every art set of SC:R Crossover are made from the installation's palettes
+ * ({@link CloneArtScenario}) and that the added units draw with their team color in the SD, HD and lit HD renderers
+ * ({@link CloneRenderScenario}).
  */
 @RequiresInstallation
 final class ScrCrossoverArtFilesTest {

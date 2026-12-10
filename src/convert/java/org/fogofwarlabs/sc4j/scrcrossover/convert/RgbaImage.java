@@ -12,8 +12,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * Holds an image as red, green, blue and alpha bytes per pixel, row-major, with the few operations the art converter needs: reading a PNG file by
- * its stored samples (no color space conversion), cutting a rectangle, scaling down by a whole factor, drawing another image and writing a PNG file.
+ * Holds an image as red, green, blue and alpha bytes per pixel, row-major. It reads a PNG file by its stored samples (no color space
+ * conversion), cuts a rectangle, scales down by a whole factor, draws another image and writes a PNG file.
  */
 final class RgbaImage {
     /**
@@ -29,6 +29,7 @@ final class RgbaImage {
     private static final int GRAY_BANDS = 1;
     private static final int GRAY_ALPHA_BANDS = 2;
     private static final int RGB_BANDS = 3;
+
     private static final int PACKED_RED_SHIFT = 24;
     private static final int PACKED_GREEN_SHIFT = 16;
     private static final int PACKED_BLUE_SHIFT = 8;
@@ -258,6 +259,7 @@ final class RgbaImage {
         }
 
         raster.setPixels(0, 0, this.width, this.height, samples);
+
         Files.createDirectories(file.toAbsolutePath().getParent());
 
         if (!ImageIO.write(image, "png", file.toFile())) {

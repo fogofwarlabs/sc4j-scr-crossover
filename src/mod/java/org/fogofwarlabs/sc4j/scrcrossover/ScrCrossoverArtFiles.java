@@ -15,14 +15,13 @@ import java.io.IOException;
 import java.util.*;
 
 /**
- * Reads the added units' graphics from the crossover's jar and makes the SD frames that the jar cannot hold. The crossover's art converter writes the
- * files of every art set ({@link ScrCrossoverArtSet}) at build time from its baked frames: the HD frame files of the unit and of its shadow, the SD
- * frames in true color with their team color and shadow masks, and the animations ({@link ScrCrossoverAnimation}); and the unit's interface art: its
- * command icon and wireframes as single-frame {@code .dds.grp} sheets, and its portrait clips, per quality.
+ * Reads the added units' graphics from the crossover's jar and makes the SD frames that the jar does not hold. The crossover's art converter
+ * writes the files of every art set ({@link ScrCrossoverArtSet}) at build time from its baked frames: the HD frame files of the unit and of its
+ * shadow, the SD frames in true color with their team color and shadow masks, and the animations ({@link ScrCrossoverAnimation}); and the unit's
+ * interface art: its command icon and wireframes as single-frame {@code .dds.grp} sheets, and its portrait clips, per quality.
  * <p>
- * SD frames hold palette indices of the installation's tileset palettes, which the repository and the jar may not hold, so this class makes the
- * two GRP files of each set ({@link ScrCrossoverArtSet#getMainFrames()} and {@link ScrCrossoverArtSet#getShadowFrames()}) when they are read (the
- * added images load their frames once, {@code ScrModGraphics.loadFrames}, so the bytes are not kept here): a pixel
+ * SD frames hold palette indices of the installation's tileset palettes. This class makes the two GRP files of each set
+ * ({@link ScrCrossoverArtSet#getMainFrames()} and {@link ScrCrossoverArtSet#getShadowFrames()}) on every read and keeps no bytes: a pixel
  * with alpha of at least {@link #OPAQUE_ALPHA} becomes a team color index {@code 8..15} by its brightness where the team mask is set, and
  * otherwise the nearest color among the indices that every tileset palette holds with the same color and that no palette cycles
  * ({@code 16..247}). A shadow pixel is set where the shadow mask reaches {@link #SHADOW_THRESHOLD}. The same installation always gives the same
@@ -77,6 +76,7 @@ public final class ScrCrossoverArtFiles implements ScrModFiles {
     private static final int FIRST_TEAM_INDEX = 8;
     private static final int TEAM_SHADES = 8;
     private static final int SHADOW_INDEX = 1;
+
     /**
      * The first index of the unit colors; {@code 0..15} are transparent, cycled or the team color.
      */
@@ -85,17 +85,20 @@ public final class ScrCrossoverArtFiles implements ScrModFiles {
      * The end of the unit colors: tileset palettes cycle {@code 248..254}.
      */
     private static final int UNIT_INDEX_END = 248;
+
     private static final int BYTE_MASK = 0xFF;
     private static final int RGBA_CHANNELS = 4;
     private static final int RED_CHANNEL = 0;
     private static final int GREEN_CHANNEL = 1;
     private static final int BLUE_CHANNEL = 2;
     private static final int ALPHA_CHANNEL = 3;
+    private static final int RED_SHIFT = 16;
+    private static final int GREEN_SHIFT = 8;
+
     private static final int RED_WEIGHT = 2;
     private static final int GREEN_WEIGHT = 4;
     private static final int BLUE_WEIGHT = 3;
-    private static final int RED_SHIFT = 16;
-    private static final int GREEN_SHIFT = 8;
+
     private static final double RED_LUMINANCE = 0.299;
     private static final double GREEN_LUMINANCE = 0.587;
     private static final double BLUE_LUMINANCE = 0.114;
@@ -183,8 +186,8 @@ public final class ScrCrossoverArtFiles implements ScrModFiles {
     }
 
     /**
-     * Reads a file: the SD frame files of every art set ({@link ScrCrossoverArtSet#getMainFrames()} and {@link ScrCrossoverArtSet#getShadowFrames()})
-     * are made from the jar's SD images, every other file is the jar's.
+     * Reads a file: the SD frame files of every art set ({@link ScrCrossoverArtSet#getMainFrames()} and
+     * {@link ScrCrossoverArtSet#getShadowFrames()}) are made from the jar's SD images, every other file is the jar's.
      *
      * @param path the path relative to the jar root
      * @return the file contents

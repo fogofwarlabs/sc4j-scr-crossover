@@ -14,13 +14,13 @@ import java.io.IOException;
 import java.util.List;
 
 /**
- * Registers the added Terran unit of SC:R Crossover, the {@value #NAME}: a unit type after the native ones that starts from the Terran Marine's
- * values, with its own name, cost, build time, hit points and size, its own graphics from the baked Unity-chan frames ({@link #ART_SET},
- * {@link ScrCrossoverUnitGraphics}: flingy entry, sprite, image, shadow image and script) and interface art (portrait, command icon and wireframe),
- * and these parts of the installation by reference: the Terran Ghost's weapons and the sound of their shot, the Terran Medic's voice (ready, what,
- * annoyed and yes sounds, the death sound), and the Terran Marine's requirement (a Barracks). The Barracks trains it with a button at position
- * {@value #TRAIN_BUTTON_POSITION}. Its size on the map is the Terran Goliath's ({@link #SIZE_TYPE}). The computer players do not build it: their
- * scripts know the native unit types only; they fight it, and use it when they own one, as a unit of its base type, the Marine.
+ * Registers the added Terran unit of SC:R Crossover, the {@value #NAME}: a unit type after the native ones that starts from the Terran
+ * Marine's values, with its own name, cost, build time, hit points and size, its own graphics from the baked Unity-chan frames
+ * ({@link #ART_SET}, {@link ScrCrossoverUnitGraphics}: flingy entry, sprite, image, shadow image and script) and interface art (portrait,
+ * command icon and wireframe), and these parts of the installation by reference: the Terran Ghost's weapons and the sound of their shot, the
+ * Terran Medic's voice (ready, what, annoyed and yes sounds, the death sound), and the Terran Marine's requirement (a Barracks). The Barracks
+ * trains it with a button at position {@value #TRAIN_BUTTON_POSITION}. Its size on the map is the Terran Goliath's ({@link #SIZE_TYPE}). The
+ * computer players do not build it; they fight it, and use it when they own one, as a unit of its base type, the Marine.
  * <p>
  * {@link ScrCrossoverContentExtension} calls it once for the installed data ({@link GameData#load}), before the first game is made from it.
  */
@@ -33,6 +33,7 @@ public final class ScrCrossoverUnitUtils {
      * The content id of the unit type, also the id of its image, sprite and flingy entries.
      */
     public static final @NotNull ContentId ID = ContentId.of(ScrCrossoverContentExtension.NAMESPACE, "unity-chan");
+
     /**
      * The unit's hit points.
      */
@@ -50,6 +51,11 @@ public final class ScrCrossoverUnitUtils {
      */
     public static final int BUILD_TIME = 360;
     /**
+     * The supply the unit takes, in half supply ({@code 2} is one supply).
+     */
+    public static final int SUPPLY_REQUIRED = 2;
+
+    /**
      * The art set of the unit's graphics and interface art.
      */
     public static final @NotNull ScrCrossoverArtSet ART_SET = ScrCrossoverArtSet.UNITY_CHAN;
@@ -59,22 +65,6 @@ public final class ScrCrossoverUnitUtils {
      * distance), under the unit's feet. The unit keeps the Marine's size class (damage taken), only its size on the map is the Goliath's.
      */
     public static final @NotNull UnitType SIZE_TYPE = ScrUnits.TERRAN_GOLIATH;
-    /**
-     * The supply the unit takes, in half supply ({@code 2} is one supply).
-     */
-    public static final int SUPPLY_REQUIRED = 2;
-    /**
-     * The Barracks command card position of the unit's train button, free in the Barracks' own button set.
-     */
-    public static final int TRAIN_BUTTON_POSITION = 5;
-    /**
-     * The hotkey of the unit's train button.
-     */
-    public static final char TRAIN_BUTTON_HOTKEY = 'u';
-    /**
-     * The tooltip text of the unit's train button.
-     */
-    public static final @NotNull String TRAIN_BUTTON_TEXT = "Train " + NAME;
     /**
      * The native unit type whose weapons the unit uses.
      */
@@ -88,7 +78,21 @@ public final class ScrCrossoverUnitUtils {
      */
     public static final int @NotNull [] IDLE_CLIP_CHANCES = {85, 5, 5, 5};
 
+    /**
+     * The Barracks command card position of the unit's train button, free in the Barracks' own button set.
+     */
+    public static final int TRAIN_BUTTON_POSITION = 5;
+    /**
+     * The hotkey of the unit's train button.
+     */
+    public static final char TRAIN_BUTTON_HOTKEY = 'u';
+    /**
+     * The tooltip text of the unit's train button.
+     */
+    public static final @NotNull String TRAIN_BUTTON_TEXT = "Train " + NAME;
+
     private static final int HIT_POINT_SCALE = 1 << 8;
+
     /**
      * The pixels the unit moves per game frame while it walks, as the Terran Marine's walk does.
      */

@@ -23,22 +23,21 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Registers the giant flying Zerg unit of SC:R Crossover, the {@value #NAME}: a unit type after Unity-chan that starts from the Zerg Guardian's
- * values (a large flyer with the air units' elevation, the Guardian's voice and the Zerg flyer upgrades), into which a completed Hive morphs (a
- * building morph whose result is a unit, button at position {@value #MORPH_BUTTON_POSITION} of the Hive), with its own requirement script (a Hive
- * that is not busy, a completed Ultralisk Cavern and a completed Defiler Mound), cost, morph time, hit points, armour, supply, sight and size, its
- * own graphics and interface art from the baked dragon frames ({@link #ART_SET}, {@link ScrCrossoverUnitGraphics}), the Guardian's flight (top speed,
- * acceleration, halt distance, turn rate) and the Hive's selection circle and health bar width.
+ * Registers the giant flying Zerg unit of SC:R Crossover, the {@value #NAME}: a unit type after Unity-chan that starts from the Zerg
+ * Guardian's values (a large flyer with the air units' elevation, the Guardian's voice and the Zerg flyer upgrades), into which a completed Hive
+ * morphs (a building morph whose result is a unit, button at position {@value #MORPH_BUTTON_POSITION} of the Hive), with its own requirement
+ * script (a Hive that is not busy, a completed Ultralisk Cavern and a completed Defiler Mound), cost, morph time, hit points, armour, supply,
+ * sight and size, its own graphics and interface art from the baked dragon frames ({@link #ART_SET}, {@link ScrCrossoverUnitGraphics}), the
+ * Guardian's flight (top speed, acceleration, halt distance, turn rate) and the Hive's selection circle and health bar width.
  * <p>
- * Its weapon breathes fire at ground and air units, as the native Firebat's Flame Thrower does on the ground: the attack creates the fire breath,
- * an overlay image of the project's own frames ({@link ScrCrossoverArtSet#MYRIARCH_FIRE}, with the sound of the Firebat's flame), at the mouth by the
- * unit image's attack overlay offsets ({@code imgoluselo}), and launches {@value #BREATH_HITS} invisible projectiles of its own weapon
- * ({@link #registerWeapon}) at the distances {@link #BREATH_DISTANCES} in front of it ({@code attkshiftproj}), each splashing the enemies around
- * it, as the Firebat's three shifted projectiles do.
+ * Its weapon breathes fire at ground and air units: the attack creates the fire breath, an overlay image of the project's own frames
+ * ({@link ScrCrossoverArtSet#MYRIARCH_FIRE}, with the sound of the Firebat's flame), at the mouth by the unit image's attack overlay offsets
+ * ({@code imgoluselo}), and launches {@value #BREATH_HITS} invisible projectiles of its own weapon ({@link #registerWeapon}) at the distances
+ * {@link #BREATH_DISTANCES} in front of it ({@code attkshiftproj}), each splashing the enemies around it.
  * <p>
  * When the morph completes the Hive becomes the unit and takes off: its Larvae lose their parent, its creep recedes, its supply, depot and Hive
- * count are gone (the SC:R mod's building morph into an added unit type). The computer players do not build it; they fight it as a Guardian, its
- * base type. {@link ScrCrossoverContentExtension} calls it once for the installed data, after Unity-chan.
+ * count are gone. The computer players do not build it; they fight it as a Guardian, its base type. {@link ScrCrossoverContentExtension} calls
+ * it once for the installed data, after Unity-chan.
  */
 public final class ScrCrossoverMyriarchUtils {
     /**
@@ -65,6 +64,7 @@ public final class ScrCrossoverMyriarchUtils {
      * The content id of the fire breath's weapon.
      */
     public static final @NotNull ContentId WEAPON_ID = ContentId.of(ScrCrossoverContentExtension.NAMESPACE, "myriarch-fire-breath");
+
     /**
      * The unit's hit points; after the morph the unit keeps the Hive's damage.
      */
@@ -105,6 +105,7 @@ public final class ScrCrossoverMyriarchUtils {
      * The unit's placement box, width and height in pixels.
      */
     public static final int @NotNull [] PLACEMENT = {64, 64};
+
     /**
      * The Hive command card position of the morph button, free in the Hive's own button set.
      */
@@ -134,13 +135,13 @@ public final class ScrCrossoverMyriarchUtils {
      * The Korean tooltip text of the disabled morph button, in the words of the installed Korean disabled strings.
      */
     public static final @NotNull String KOREAN_MORPH_BUTTON_DISABLED_TEXT = "미리아크 요구 사항:\n   울트라리스크 캐번\n   디파일러 마운드";
+
     /**
      * The native unit type whose values the unit starts from: a large Zerg flyer.
      */
     public static final @NotNull UnitType BASE_TYPE = ScrUnits.ZERG_GUARDIAN;
     /**
-     * The native unit type whose flingy entry (top speed, acceleration, halt distance, turn rate) the unit's starts from: a large air unit's
-     * flight, which its flap does not tie to a speed.
+     * The native unit type whose flingy entry (top speed, acceleration, halt distance, turn rate) the unit's flingy entry starts from.
      */
     public static final @NotNull UnitType MOVEMENT_TYPE = ScrUnits.ZERG_GUARDIAN;
     /**
@@ -156,17 +157,18 @@ public final class ScrCrossoverMyriarchUtils {
      * splashes the enemies around it).
      */
     public static final @NotNull WeaponType BASE_WEAPON = ScrWeapons.FLAME_THROWER;
+
     /**
      * The chances of the unit's idle portrait clips in percent, as the native portraits have them.
      */
     public static final int @NotNull [] IDLE_CLIP_CHANCES = {85, 5, 5, 5};
+
     /**
      * The number of projectiles of one breath.
      */
     public static final int BREATH_HITS = 3;
     /**
-     * The distances in front of the unit, in pixels, at which the breath's projectiles appear ({@code attkshiftproj}): along the flame, as the
-     * Firebat's {@code 24, 52, 80} lie along its flame.
+     * The distances in front of the unit, in pixels, at which the breath's projectiles appear along the flame ({@code attkshiftproj}).
      */
     public static final int @NotNull [] BREATH_DISTANCES = {32, 72, 112};
     /**
@@ -186,11 +188,12 @@ public final class ScrCrossoverMyriarchUtils {
      */
     public static final int WEAPON_COOLDOWN = 30;
     /**
-     * The inner, medium and outer splash radii of a breath projectile: the Firebat's {@code 15, 20, 25} scaled to the giant's flame.
+     * The inner, medium and outer splash radii of a breath projectile, in pixels.
      */
     public static final int @NotNull [] WEAPON_SPLASH_RADII = {24, 32, 40};
 
     private static final int HIT_POINT_SCALE = 1 << 8;
+
     /**
      * The elements of {@link #DIMENSIONS}.
      */
@@ -209,6 +212,7 @@ public final class ScrCrossoverMyriarchUtils {
     private static final int INNER_INDEX = 0;
     private static final int MEDIUM_INDEX = 1;
     private static final int OUTER_INDEX = 2;
+
     /**
      * The walk moves the unit by its flingy entry, not by its script.
      */
