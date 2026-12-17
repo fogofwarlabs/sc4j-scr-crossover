@@ -15,18 +15,17 @@ import java.io.IOException;
 import java.util.*;
 
 /**
- * Reads the added units' graphics from the crossover's jar and makes the SD frames that the jar cannot hold. The crossover's art converter writes the
- * files of every art set ({@link ScrCrossoverArtSet}) at build time from its baked frames: the HD frame files of the unit and of its shadow, the SD
- * frames in true color with their team color and shadow masks, and the animations ({@link ScrCrossoverAnimation}); and the unit's interface art: its
- * command icon and wireframes as single-frame {@code .dds.grp} sheets, and its portrait clips, per quality.
+ * Reads the added units' graphics from the crossover's jar and makes the SD frames that the jar does not hold. The crossover's art converter
+ * writes the files of every art set ({@link ScrCrossoverArtSet}) at build time from its baked frames: the HD frame files of the unit and of its
+ * shadow, the SD frames in true colour with their team colour and shadow masks, and the animations ({@link ScrCrossoverAnimation}); and the
+ * unit's interface art: its command icon and wireframes as single-frame {@code .dds.grp} sheets, and its portrait clips, per quality.
  * <p>
- * SD frames hold palette indices of the installation's tileset palettes, which the repository and the jar may not hold, so this class makes the
- * two GRP files of each set ({@link ScrCrossoverArtSet#getMainFrames()} and {@link ScrCrossoverArtSet#getShadowFrames()}) when they are read (the
- * added images load their frames once, {@code ScrModGraphics.loadFrames}, so the bytes are not kept here): a pixel
- * with alpha of at least {@link #OPAQUE_ALPHA} becomes a team color index {@code 8..15} by its brightness where the team mask is set, and
- * otherwise the nearest color among the indices that every tileset palette holds with the same color and that no palette cycles
- * ({@code 16..247}). A shadow pixel is set where the shadow mask reaches {@link #SHADOW_THRESHOLD}. The same installation always gives the same
- * frames.
+ * SD frames hold palette indices of the installation's tileset palettes. This class makes the two GRP files of each set
+ * ({@link ScrCrossoverArtSet#getMainFrames()} and {@link ScrCrossoverArtSet#getShadowFrames()}) on every read and keeps no frame bytes: a pixel
+ * with alpha of at least {@link #OPAQUE_ALPHA} becomes a team colour index {@code 8..15} by its brightness where the team mask reaches
+ * {@link #TEAM_THRESHOLD}, and otherwise the nearest colour among the indices that every tileset palette holds with the same colour and that no
+ * palette cycles ({@code 16..247}). A shadow pixel is set where the shadow mask reaches {@link #SHADOW_THRESHOLD}. The same installation always
+ * gives the same frames.
  * <p>
  * Every frame of a set is placed on one canvas of the set's SD canvas size (HD: four times that in frame units) centered on the image position,
  * with the unit's ground point the set's ground offset below the image position.
@@ -54,7 +53,7 @@ public final class ScrCrossoverArtFiles implements ScrModFiles {
      */
     public static final int DIRECTIONS = 17;
     /**
-     * The channel of the SD masks ({@link ScrCrossoverArtSet#getSdMasks()}) that holds the team color mask.
+     * The channel of the SD masks ({@link ScrCrossoverArtSet#getSdMasks()}) that holds the team colour mask.
      */
     public static final int TEAM_MASK_CHANNEL = 0;
     /**
@@ -66,7 +65,7 @@ public final class ScrCrossoverArtFiles implements ScrModFiles {
      */
     public static final int OPAQUE_ALPHA = 128;
     /**
-     * The lowest team color mask value of a team color SD pixel.
+     * The lowest team colour mask value of a team colour SD pixel.
      */
     public static final int TEAM_THRESHOLD = 128;
     /**
@@ -77,25 +76,29 @@ public final class ScrCrossoverArtFiles implements ScrModFiles {
     private static final int FIRST_TEAM_INDEX = 8;
     private static final int TEAM_SHADES = 8;
     private static final int SHADOW_INDEX = 1;
+
     /**
-     * The first index of the unit colors; {@code 0..15} are transparent, cycled or the team color.
+     * The first index of the unit colours; {@code 0..15} are transparent, cycled or the team colour.
      */
     private static final int FIRST_UNIT_INDEX = 16;
     /**
-     * The end of the unit colors: tileset palettes cycle {@code 248..254}.
+     * The end of the unit colours: tileset palettes cycle {@code 248..254}.
      */
     private static final int UNIT_INDEX_END = 248;
+
     private static final int BYTE_MASK = 0xFF;
     private static final int RGBA_CHANNELS = 4;
     private static final int RED_CHANNEL = 0;
     private static final int GREEN_CHANNEL = 1;
     private static final int BLUE_CHANNEL = 2;
     private static final int ALPHA_CHANNEL = 3;
+    private static final int RED_SHIFT = 16;
+    private static final int GREEN_SHIFT = 8;
+
     private static final int RED_WEIGHT = 2;
     private static final int GREEN_WEIGHT = 4;
     private static final int BLUE_WEIGHT = 3;
-    private static final int RED_SHIFT = 16;
-    private static final int GREEN_SHIFT = 8;
+
     private static final double RED_LUMINANCE = 0.299;
     private static final double GREEN_LUMINANCE = 0.587;
     private static final double BLUE_LUMINANCE = 0.114;
@@ -111,7 +114,7 @@ public final class ScrCrossoverArtFiles implements ScrModFiles {
     }
 
     /**
-     * Finds the unit colors: the indices {@code 16..247} whose color every palette holds.
+     * Finds the unit colours: the indices {@code 16..247} whose colour every palette holds.
      */
     private static int @NotNull [] findUnitColors(@NotNull List<@NotNull Palette> palettes) throws IOException {
         List<Integer> indices = new ArrayList<>();
@@ -137,7 +140,7 @@ public final class ScrCrossoverArtFiles implements ScrModFiles {
     }
 
     /**
-     * Finds the team color index of a pixel by its brightness: {@code 8} is the brightest shade, {@code 15} the darkest.
+     * Finds the team colour index of a pixel by its brightness: {@code 8} is the brightest shade, {@code 15} the darkest.
      */
     private static int findTeamIndex(int @NotNull [] color) {
         double luminance = RED_LUMINANCE * color[RED_CHANNEL] + GREEN_LUMINANCE * color[GREEN_CHANNEL] + BLUE_LUMINANCE * color[BLUE_CHANNEL];
@@ -167,8 +170,8 @@ public final class ScrCrossoverArtFiles implements ScrModFiles {
      * Creates a {@link ScrCrossoverArtFiles} instance over the files of the crossover's jar.
      *
      * @param files    the files of the jar
-     * @param palettes the tileset palettes of the installation, {@code 256} colors each
-     * @throws IOException if there is no palette or the palettes share no unit color
+     * @param palettes the tileset palettes of the installation, {@code 256} colours each
+     * @throws IOException if there is no palette or the palettes share no unit colour
      */
     public ScrCrossoverArtFiles(@NotNull ScrModFiles files, @NotNull List<@NotNull Palette> palettes) throws IOException {
         if (palettes.isEmpty()) {
@@ -183,8 +186,8 @@ public final class ScrCrossoverArtFiles implements ScrModFiles {
     }
 
     /**
-     * Reads a file: the SD frame files of every art set ({@link ScrCrossoverArtSet#getMainFrames()} and {@link ScrCrossoverArtSet#getShadowFrames()})
-     * are made from the jar's SD images, every other file is the jar's.
+     * Reads a file: the SD frame files of every art set ({@link ScrCrossoverArtSet#getMainFrames()} and
+     * {@link ScrCrossoverArtSet#getShadowFrames()}) are made from the jar's SD images, every other file is the jar's.
      *
      * @param path the path relative to the jar root
      * @return the file contents

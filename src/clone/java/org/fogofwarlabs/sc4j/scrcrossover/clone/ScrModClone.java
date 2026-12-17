@@ -11,10 +11,9 @@ import java.util.List;
 import java.util.stream.Stream;
 
 /**
- * Makes the clone of the SC:R mod that the crossover builds, the way the modder guide describes it: it copies the main sources and resources
- * ({@code src/main}) of every module of the SC:R mod into a new folder, keeping the module folders ({@code scr-client/src/main/...}), and
- * copies the crossover's overlay over them ({@link CloneOverlay}) after checking that no SC:R mod file changed under an overlay file. The build runs
- * it before it compiles the clone, so the repository holds no second copy of the SC:R mod's sources, only the overlay.
+ * Makes the clone of the SC:R mod that the crossover builds: it copies the main sources and resources ({@code src/main}) of every module of
+ * the SC:R mod into a new folder, keeping the module folders ({@code scr-client/src/main/...}), and copies the crossover's overlay over them
+ * ({@link CloneOverlay}) after checking that no SC:R mod file changed under an overlay file. The build runs it before it compiles the clone.
  * <p>
  * Arguments: the mode, the SC:R mod folder ({@code scr}), the overlay folder, the lock file, the base folder and the path prefix of the
  * build's tasks for messages (such as {@code :}); for the mode {@value #CLONE_MODE} also the output folder (absent or empty) and
@@ -41,9 +40,12 @@ public final class ScrModClone {
     private static final int LOCK_FILE_ARGUMENT = 3;
     private static final int BASE_FOLDER_ARGUMENT = 4;
     private static final int TASK_PATH_ARGUMENT = 5;
+
     private static final int SHARED_ARGUMENTS = 6;
     private static final int CLONE_ARGUMENTS = SHARED_ARGUMENTS + 2;
+
     private static final @NotNull String MAIN_SOURCES = "src/main";
+
     private static final int SUCCESS_EXIT = 0;
     private static final int FAILURE_EXIT = 1;
 

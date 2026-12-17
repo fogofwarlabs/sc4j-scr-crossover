@@ -2,6 +2,7 @@ package org.fogofwarlabs.sc4j.scr.net.lan;
 
 import org.fogofwarlabs.sc4j.scr.content.ScrRaceIds;
 import org.fogofwarlabs.sc4j.scr.content.ScrUnitIds;
+import org.fogofwarlabs.sc4j.scr.core.test.TestWorkUtils;
 import org.fogofwarlabs.sc4j.scr.data.format.chk.ChkFile;
 import org.fogofwarlabs.sc4j.scr.data.format.terrain.TerrainTileset;
 import org.fogofwarlabs.sc4j.scr.game.frame.GameSpeed;
@@ -15,6 +16,8 @@ import org.fogofwarlabs.sc4j.scr.game.session.setup.MeleeGameSetup;
 import org.fogofwarlabs.sc4j.scr.game.state.GameData;
 import org.fogofwarlabs.sc4j.scr.game.unit.Unit;
 import org.fogofwarlabs.sc4j.scr.game.unit.UnitStatusFlags;
+import org.fogofwarlabs.sc4j.scr.net.room.RoomGameOptions;
+import org.fogofwarlabs.sc4j.scr.net.room.ScrGameRoom;
 import org.fogofwarlabs.sc4j.scrcrossover.CloneMorphScenario;
 import org.fogofwarlabs.sc4j.scrcrossover.CloneZergPlayer;
 import org.jetbrains.annotations.NotNull;
@@ -24,34 +27,37 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * Test code that runs inside the clone of SC:R Crossover and plays a LAN game of the clone with the Myriarch's morph: two Zerg players join over the
- * SC:R mod's in-memory LAN scenario (the clone's own LAN lobby and turn transport), each prepares its morphs in the same frame
- * ({@link CloneZergPlayer#prepareMorphs}) and morphs its start Hatchery into a Lair, a Hive and the Myriarch by commands, then flies the Myriarch
- * away from the Hive's place; both clients hash every frame alike, report no Sync mismatch and end with both players' Myriarchs at their flights'
- * ends.
+ * Test code that runs inside the clone of SC:R Crossover and plays a LAN game of the clone with the Myriarch's morph. Two Zerg players join
+ * over the SC:R mod's in-memory LAN scenario, which uses the clone's own LAN lobby and turn transport. Each client prepares every player's
+ * morphs in the same frame ({@link CloneZergPlayer#prepareMorphs}), morphs its start Hatchery into a Lair, a Hive and the Myriarch by
+ * commands, and flies the Myriarch away from the Hive's place. Both clients have the same unit hash at every frame both reach, report no sync
+ * mismatch and end with both players' Myriarchs at their flights' ends.
  */
 public final class CloneLanMorphScenario {
     private static final int PLAYERS = 2;
     private static final int HOST_CLIENT = 0;
     private static final int JOIN_CLIENT = 1;
+
     private static final int LATENCY = 2;
     private static final int TURNS_IN_TRANSIT = 3;
     private static final int FRAME_MILLISECONDS = 42;
+    private static final int MAP_TRANSFER_LIMIT_MILLISECONDS = 20_000;
+    private static final int LOBBY_SETTLE_MILLISECONDS = 1000;
+    private static final int GAME_START_LIMIT_MILLISECONDS = 20_000;
+
     private static final int VIEWPORT_WIDTH = 640;
     private static final int VIEWPORT_HEIGHT = 480;
     private static final int INSTRUCTION_LIMIT = 100_000;
     private static final int ITERATION_LIMIT = 400_000;
-    private static final int STATE_GAME = 9;
+
     private static final @NotNull String MAPS_FOLDER = "Maps";
-    private static final int MAP_TRANSFER_LIMIT_MILLISECONDS = 20_000;
-    private static final int LOBBY_SETTLE_MILLISECONDS = 1000;
-    private static final int GAME_START_LIMIT_MILLISECONDS = 20_000;
+
     /**
-     * The frames the game runs: the three morphs at sixteen times the building speed take about 400.
+     * The frames the game runs. The three morphs take about 400 frames at sixteen times the build speed.
      */
     private static final int FRAMES = 900;
     /**
-     * The pixels each Myriarch flies from its Hive's place toward the middle of the map, and the pixels it may stop short.
+     * The map pixels each Myriarch flies from its Hive's place toward the middle of the map, and the map pixels it may stop short.
      */
     private static final int WALK_DISTANCE = 256;
     private static final int ARRIVAL_DISTANCE = 32;
@@ -64,7 +70,7 @@ public final class CloneLanMorphScenario {
     /**
      * Plays the LAN game and checks it.
      *
-     * @param installation the SC:R installation
+     * @param installation the StarCraft: Remastered installation
      * @throws Exception if the installation cannot be read or the game fails
      */
     public static void playMorph(@NotNull Path installation) throws Exception {
@@ -72,7 +78,7 @@ public final class CloneLanMorphScenario {
         byte[] mapFile = Files.readAllBytes(mapPath);
         byte[] mapData = CloneMorphScenario.readMap(installation);
         ChkFile scenario = ChkFile.parseTolerant(mapData);
-        LanGameOptions options = LanGameOptions.MELEE;
+        RoomGameOptions options = RoomGameOptions.MELEE;
         InMemoryLanScenario network = new InMemoryLanScenario(PLAYERS);
         LanLobby.Setup setup = LanLobby.Setup.create(scenario, options, "host", CloneMorphScenario.MAP_NAME, mapFile.length,
                                                      LanMapTransfer.calculateChecksum(mapFile, mapFile.length));
@@ -107,7 +113,7 @@ public final class CloneLanMorphScenario {
             for (LanLobby lobby : lan.lobbies) {
                 Assertions.assertNotNull(lobby);
 
-                if (lobby.getState() != STATE_GAME) {
+                if (lobby.getState() != ScrGameRoom.State.GAME) {
                     return false;
                 }
             }
@@ -115,7 +121,7 @@ public final class CloneLanMorphScenario {
             return true;
         });
 
-        try (GameData data = GameData.loadFrom(installation)) {
+        try (GameData data = GameData.loadFrom(installation, TestWorkUtils.getCompute())) {
             CloneZergPlayer[] clients = new CloneZergPlayer[PLAYERS];
             int[] nextMorph = new int[PLAYERS];
             long[] commanded = {-1, -1};
@@ -131,7 +137,7 @@ public final class CloneLanMorphScenario {
                 MeleeGameSetup gameSetup = lobby.createGameSetup(mapData, GameSpeed.FASTEST, true);
                 LiveGame live = new LiveGame(gameSetup, lobby.getSeed(), network.sessions[index].getLocalId());
 
-                live.attachNetwork(new LanTurnTransport(network.sessions[index], network::deliver), TURNS_IN_TRANSIT, false);
+                live.attachNetwork(new LanTurnTransport(network.sessions[index], network::deliver), TURNS_IN_TRANSIT);
 
                 ReplayRuntime runtime = ReplayRuntime.createLiveGame(live.getReplay(), scenario, data, live.getLocalPlayer(), true,
                                                                      VIEWPORT_WIDTH, VIEWPORT_HEIGHT, INSTRUCTION_LIMIT);
@@ -147,6 +153,7 @@ public final class CloneLanMorphScenario {
                 Assertions.assertNotNull(session);
 
                 live.attachReplaySession(session);
+
                 clients[index] = new CloneZergPlayer(live, runtime);
                 players[index] = live.getLocalPlayer();
 
@@ -225,8 +232,8 @@ public final class CloneLanMorphScenario {
     }
 
     /**
-     * Gives a client's commands at a frame: the preparation of every player's morphs, then each morph of the local player once the morph before it
-     * is complete, then the walk of the completed Myriarch to a position.
+     * Gives a client's commands at a frame: the preparation of every player's morphs, then each morph of the local player once the morph
+     * before it is complete, then the right click that sends the completed Myriarch to a position.
      *
      * @return the index of the next morph
      */

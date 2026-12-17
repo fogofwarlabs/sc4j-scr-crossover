@@ -1,6 +1,7 @@
 package org.fogofwarlabs.sc4j.scrcrossover;
 
 import org.fogofwarlabs.sc4j.scr.content.*;
+import org.fogofwarlabs.sc4j.scr.core.test.TestWorkUtils;
 import org.fogofwarlabs.sc4j.scr.data.format.chk.ChkFile;
 import org.fogofwarlabs.sc4j.scr.data.format.mpq.MpqArchive;
 import org.fogofwarlabs.sc4j.scr.data.format.terrain.TerrainTileset;
@@ -30,17 +31,18 @@ import java.io.IOException;
 import java.nio.file.Path;
 
 /**
- * Test code that runs inside the clone of SC:R Crossover ({@link CloneRunScenario}) and plays the Myriarch's morph in a live melee game of the clone:
- * the human Zerg player's start Hatchery morphs into a Lair and a Hive, then, with the Ultralisk Cavern and the Defiler Mound, into the Myriarch,
- * which then flies and breathes fire.
+ * Test code that runs inside the clone of SC:R Crossover ({@link CloneRunScenario}) and plays the Myriarch's morph in a live melee game of the
+ * clone. The human Zerg player's start Hatchery morphs into a Lair and a Hive, then, with the Ultralisk Cavern and the Defiler Mound, into the
+ * Myriarch, which flies and breathes fire.
  */
 public final class CloneMorphScenario {
     /**
      * The id of the Myriarch: the second added type, after Unity-chan.
      */
     public static final int MYRIARCH_ID = ScrAddedUnitTypes.FIRST_ID + 1;
+
     /**
-     * The installed melee map, its scenario file and the seed of the live game.
+     * The installed melee map.
      */
     public static final @NotNull String MAP_NAME = "(2)Bottleneck.scm";
     /**
@@ -50,20 +52,24 @@ public final class CloneMorphScenario {
     private static final @NotNull String MAPS_FOLDER = "Maps";
     private static final int GAME_SEED = 0x2F6A1C35;
     private static final @NotNull String PLAYER_NAME = "tester";
+
     /**
      * The Myriarch's values the scenario checks: its hit points (in 1/256) and the morph's cost.
      */
     private static final int HIT_POINTS = 2000 << 8;
     private static final int MINERAL_COST = 400;
     private static final int GAS_COST = 400;
+
     /**
      * The tooltip of the disabled morph button in English and in Korean: the buildings the morph needs besides the Hive.
      */
     private static final @NotNull String MORPH_DISABLED_TEXT = "Myriarch Requires:\n   Ultralisk Cavern\n   Defiler Mound";
     private static final @NotNull String KOREAN_LOCALE = "koKR";
     private static final @NotNull String KOREAN_MORPH_DISABLED_TEXT = "미리아크 요구 사항:\n   울트라리스크 캐번\n   디파일러 마운드";
+
     private static final int VIEWPORT_WIDTH = 640;
     private static final int VIEWPORT_HEIGHT = 480;
+
     /**
      * The frame the scenario prepares the morphs, the frames a command needs, the frame limit of each morph and the frames the creep and Larvae
      * get to vanish after the Myriarch completes.
@@ -72,29 +78,33 @@ public final class CloneMorphScenario {
     private static final int COMMAND_FRAMES = 2;
     private static final int MORPH_FRAME_LIMIT = 1200;
     private static final int AFTERMATH_FRAMES = 2400;
+
     /**
      * The tiles around the Hive the creep test counts.
      */
     private static final int CREEP_TILE_RADIUS = 6;
+
     /**
-     * The pixels the Myriarch flies and attack-moves from the Hive's place, the pixels it may stop short of the clicked position, and the frame
-     * limit of a flight.
+     * The map pixels the Myriarch flies and attack-moves from the Hive's place, the map pixels it may stop short of the clicked position, and
+     * the frame limit of a flight.
      */
     private static final int MOVE_DISTANCE = 256;
     private static final int ARRIVAL_DISTANCE = 32;
     private static final int MOVE_FRAME_LIMIT = 900;
+
     /**
      * The walk cells around the Hive searched for terrain no ground unit stands on, the walk cells of the side of such a block, the least
-     * distance of the block from the Hive in pixels, and the pixels of a walk cell.
+     * distance of the block from the Hive in map pixels, and the map pixels of a walk cell.
      */
     private static final int SEARCH_CELLS = 120;
     private static final int UNWALKABLE_BLOCK_CELLS = 6;
     private static final int UNWALKABLE_DISTANCE = 160;
     private static final int WALK_CELL_SIZE = 8;
+
     /**
-     * The pixels beyond the flight's end the enemy Supply Depot is created at, the pixels above the Myriarch the enemy Science Vessels are created
-     * at and between them, the breaths the fight scenario counts on a target, the frame limit of those breaths and the frames after the attack
-     * stops.
+     * The map pixels beyond the flight's end the enemy Supply Depot is created at, the map pixels above the Myriarch the enemy Science Vessels
+     * are created at and between them, the breaths the fight scenario counts on a target, the frame limit of those breaths and the frames
+     * after the attack stops.
      */
     private static final int DEPOT_DISTANCE = 128;
     private static final int VESSEL_OFFSET = 64;
@@ -102,6 +112,7 @@ public final class CloneMorphScenario {
     private static final int HIT_COUNT = 3;
     private static final int FIGHT_FRAME_LIMIT = 900;
     private static final int SETTLE_FRAMES = 60;
+
     /**
      * The splash shares of the fire breath's enemy splash: full damage inside the inner radius, half inside the medium one, a quarter inside the
      * outer one; a hit deals at least half a hit point.
@@ -109,30 +120,33 @@ public final class CloneMorphScenario {
     private static final int @NotNull [] SPLASH_DIVISORS = {1, 2, 4};
     private static final int MINIMUM_HIT_DAMAGE = 1 << 7;
     /**
-     * The projectiles of one breath, each splashing the units around it.
+     * The bullets of one breath, each splashing the units around it.
      */
     private static final int BREATH_HITS = 3;
+
     /**
-     * The most game frames the Myriarch's picture may stay one frame while it attacks: it hovers through the cooldown, no frame of its
-     * animations waits longer than three game frames.
+     * The most game frames the Myriarch's main image may show one image frame while it attacks: it hovers through the cooldown, and no image
+     * frame of its animations waits longer than three game frames.
      */
     private static final int MAXIMUM_STILL_FRAMES = 4;
+
     /**
      * The fraction bits of hit points.
      */
     private static final int HIT_POINT_FRACTION_BITS = 8;
 
     /**
-     * Plays the morph and checks every step: the Myriarch is a building morph result with its own requirement script and a morph button on the
-     * Hive; the Hive accepts the morph only with both tech buildings; the morph is charged once when it starts, shows the Myriarch while the
-     * building stays a Hive, completes as the unit (its values, at the Hive's position, not a building, depot or producer) with the Hive's counts
-     * and supply gone and the unit's added; the Larvae lose their parent and die, and the creep recedes.
+     * Plays the morph and checks every step. The Myriarch is a building morph result with its own requirement script and a morph button on the
+     * Hive, whose disabled tooltip is in English and Korean. The Hive accepts the morph and a Drone does not. The morph is charged once when it
+     * starts and shows the Myriarch while the building stays a Hive. It completes as the unit at the Hive's position with the unit's values,
+     * takes off as a flyer and is no building, depot or producer; the Hive's counts and supply are gone and the unit's are added. The Larvae
+     * lose their parent and die, and the creep recedes.
      *
-     * @param installation the SC:R installation
+     * @param installation the StarCraft: Remastered installation
      * @throws IOException if the installation cannot be read or the game fails
      */
     public static void morphHive(@NotNull Path installation) throws IOException {
-        try (GameData gameData = GameData.loadFrom(installation)) {
+        try (GameData gameData = GameData.loadFrom(installation, TestWorkUtils.getCompute())) {
             ScrAddedUnitType type = gameData.getAddedUnitTypes().getTypes().get(1);
             ScrAddedUnitType.TrainButton button = type.getTrainButton();
 
@@ -155,8 +169,8 @@ public final class CloneMorphScenario {
 
             Assertions.assertEquals(HIT_POINTS, units.getHitPoints(MYRIARCH_ID));
             Assertions.assertTrue(ScrRequirementSystem.isAccepted(requirements.checkBuild(hive, MYRIARCH_ID, zerg.getPlayer())));
-            Assertions.assertFalse(ScrRequirementSystem.isAccepted(requirements.checkBuild(zerg.findUnits(ScrUnitIds.ZERG_DRONE).getFirst(), MYRIARCH_ID,
-                                                                                           zerg.getPlayer())));
+            Assertions.assertFalse(ScrRequirementSystem.isAccepted(requirements.checkBuild(zerg.findUnits(ScrUnitIds.ZERG_DRONE).getFirst(),
+                                                                                           MYRIARCH_ID, zerg.getPlayer())));
 
             int hiveX = hive.getPositionX();
             int hiveY = hive.getPositionY();
@@ -214,16 +228,16 @@ public final class CloneMorphScenario {
     }
 
     /**
-     * Plays the Myriarch after the morph: it flies away from the Hive's place to a right-clicked position, then onto terrain no ground unit stands
-     * on (a cliff or a gap of the map), attack-moves into an enemy building and breathes fire on it (each breath's projectiles splash it for the
-     * weapon's damage, in full, half or a quarter by their distance, less the armour), and breathes fire on two enemy Science Vessels at one
-     * place, the target and the one beside it (the splash); its projectiles are gone once the attack stops.
+     * Plays the Myriarch after the morph. It flies away from the Hive's place to a right-clicked position, then onto terrain no ground unit
+     * stands on (a cliff or a gap of the map) and back. It attack-moves into an enemy building and breathes fire on it: each breath's bullets
+     * splash it for the weapon's damage, in full, half or a quarter by their distance, less the armour. It breathes fire on two enemy Science
+     * Vessels at one place, the target and the one beside it (the splash). Its bullets are gone once the attack stops.
      *
-     * @param installation the SC:R installation
+     * @param installation the StarCraft: Remastered installation
      * @throws IOException if the installation cannot be read or the game fails
      */
     public static void flyAndFight(@NotNull Path installation) throws IOException {
-        try (GameData gameData = GameData.loadFrom(installation)) {
+        try (GameData gameData = GameData.loadFrom(installation, TestWorkUtils.getCompute())) {
             CloneZergPlayer zerg = start(gameData, installation);
             ScrUnitTypeView units = zerg.getGame().requireGameData().getUnitTypes();
             ScrWeaponTypeView weapons = zerg.getGame().requireGameData().getWeaponTypes();
@@ -285,7 +299,8 @@ public final class CloneMorphScenario {
         Assertions.assertNotEquals(0, unit.getStatus() & UnitStatusFlags.FLYING);
         Assertions.assertTrue(Math.abs(unit.getPositionX() - positionX) <= ARRIVAL_DISTANCE &&
                               Math.abs(unit.getPositionY() - positionY) <= ARRIVAL_DISTANCE,
-                              () -> "the unit reaches " + positionX + "," + positionY + ", is at " + unit.getPositionX() + "," + unit.getPositionY());
+                              () -> "the unit reaches " + positionX + "," + positionY + ", is at " + unit.getPositionX() + "," +
+                                    unit.getPositionY());
     }
 
     /**
@@ -348,9 +363,9 @@ public final class CloneMorphScenario {
     }
 
     /**
-     * Runs the game until a target took {@link #HIT_COUNT} breaths: each frame's loss of hit points is the sum of the breath's projectile hits on
+     * Runs the game until a target took {@link #HIT_COUNT} breaths. Each frame's loss of hit points is the sum of the breath's bullet hits on
      * it, each the weapon's damage in full, half or a quarter (its splash share) less the armour, at least half a hit point. A unit beside the
-     * target, if given, takes damage of the splash too. The attacker's picture never stays one frame for more than
+     * target, if given, takes damage of the splash too. The attacker's main image never shows one image frame for more than
      * {@link #MAXIMUM_STILL_FRAMES} game frames: it hovers between the breaths.
      */
     private static void assertBreaths(@NotNull CloneZergPlayer zerg, @NotNull Unit attacker, @NotNull Unit target, @Nullable Unit beside,
@@ -395,7 +410,7 @@ public final class CloneMorphScenario {
     }
 
     /**
-     * @return the frame the unit's main image shows
+     * @return the image frame the unit's main image draws
      */
     private static int getPicture(@NotNull Unit unit) {
         SpriteImage image = unit.requireSprite().getMainImage();
@@ -425,10 +440,10 @@ public final class CloneMorphScenario {
     }
 
     /**
-     * Starts a live melee game of the human Zerg player against a Zerg computer on the installed Bottleneck.
+     * Starts a live melee game of the human Zerg player against a Zerg computer player on the installed Bottleneck.
      *
      * @param gameData     the installed data of the clone
-     * @param installation the SC:R installation
+     * @param installation the StarCraft: Remastered installation
      * @return the human player of the started game
      * @throws IOException if the map cannot be read or the game cannot start
      */
@@ -449,7 +464,7 @@ public final class CloneMorphScenario {
     /**
      * Reads the scenario of the installed Bottleneck.
      *
-     * @param installation the SC:R installation
+     * @param installation the StarCraft: Remastered installation
      * @return the scenario bytes
      * @throws IOException if the map cannot be read
      */
@@ -460,7 +475,7 @@ public final class CloneMorphScenario {
     /**
      * Prepares the morphs ({@link CloneZergPlayer#prepareMorphs}) and morphs the start Hatchery into a Lair and a Hive.
      *
-     * @param zerg the player of a single player game
+     * @param zerg the player of a single-player game
      * @return the Hive
      */
     public static @NotNull Unit morphToHive(@NotNull CloneZergPlayer zerg) {
@@ -481,7 +496,7 @@ public final class CloneMorphScenario {
     /**
      * Runs the game until a unit is a type and completed, failing after {@link #MORPH_FRAME_LIMIT} frames.
      *
-     * @param zerg     the player of a single player game
+     * @param zerg     the player of a single-player game
      * @param unit     the unit
      * @param unitType the type
      */
@@ -494,9 +509,9 @@ public final class CloneMorphScenario {
     }
 
     /**
-     * Runs a number of frames of a single player game.
+     * Runs a number of frames of a single-player game.
      *
-     * @param zerg   the player of a single player game
+     * @param zerg   the player of a single-player game
      * @param frames the frames
      */
     public static void runFrames(@NotNull CloneZergPlayer zerg, int frames) {
@@ -510,7 +525,7 @@ public final class CloneMorphScenario {
     }
 
     /**
-     * Exchanges the turn and runs one frame of a single player game.
+     * Exchanges the turn and runs one frame of a single-player game.
      */
     private static void step(@NotNull CloneZergPlayer zerg) {
         int frame = zerg.getGame().getCurrentFrame();

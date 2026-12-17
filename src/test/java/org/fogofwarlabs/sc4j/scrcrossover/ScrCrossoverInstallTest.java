@@ -33,23 +33,24 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Tests an install whose {@code mods/} folder holds the SC:R mod jar and the crossover's jar: both manifests are read with their own ids and
- * names and their own settings files (the text language), and both use the one shared StarCraft: Remastered folder of the install, which
- * the first resolve finds where the computer records the game and which a save of either mod changes for both. The runtime starts each mod
- * with its own settings file, storage folder and log folder and hands it the shared folder.
+ * Checks that the SC:R mod jar and the crossover's jar in one install keep their own manifests and settings files, share one StarCraft:
+ * Remastered folder, and start in the runtime with their own settings file, storage folder and log folder.
  */
 final class ScrCrossoverInstallTest {
     private static final @NotNull String SCR_JAR = "scr.jar";
     private static final @NotNull String CROSSOVER_JAR = "scr-crossover.jar";
     private static final @NotNull String SCR_ID = "scr";
     private static final @NotNull String CROSSOVER_ID = "scr-crossover";
+
     private static final @NotNull String SHARED_GAME_FOLDER = "starcraft-remastered";
     private static final @NotNull String UNINSTALL_ENTRY = "StarCraft";
+    private static final @NotNull List<@NotNull String> INSTALLATION_FILES = List.of(".build.info", "x86_64/StarCraft.exe");
+
     private static final @NotNull String LOCALE_KEY = "locale";
     private static final @NotNull String ENGLISH_LOCALE = "enUS";
     private static final @NotNull String KOREAN_LOCALE = "koKR";
     private static final @NotNull String NAME_LANGUAGE = "en";
-    private static final @NotNull List<@NotNull String> INSTALLATION_FILES = List.of(".build.info", "x86_64/StarCraft.exe");
+
     /**
      * A headless task that no mod registers.
      */

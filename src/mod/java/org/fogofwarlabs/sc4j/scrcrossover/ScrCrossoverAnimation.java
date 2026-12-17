@@ -13,15 +13,17 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Describes one animation of the added unit's frames: its frame sets in the frame files ({@link ScrCrossoverArtFiles}), the order the frames play
- * in, how many game frames each frame stays, and the frames that act (the attack's muzzle flash). The crossover's art converter writes the animations
- * of the baked frames into the file named by {@link ScrCrossoverArtSet#getAnimations()}; the unit's registration reads them to build its script.
+ * Describes one animation of the added unit's frames: its frame sets in the frame files ({@link ScrCrossoverArtFiles}), the order the frames
+ * play in, how many game frames each frame stays, and the frames at which the unit acts (the attack hits). The crossover's art converter writes
+ * the animations of the baked frames into the file named by {@link ScrCrossoverArtSet#getAnimations()}; the unit's registration reads them to
+ * build its iscript.
  * <p>
  * A frame set holds {@link ScrCrossoverArtFiles#DIRECTIONS} directions, so frame {@code n} of the animation starts at frame
  * {@code (firstFrameSet + n) * DIRECTIONS} of the frame files.
  */
 public final class ScrCrossoverAnimation {
     private static final @NotNull String ANIMATIONS_FIELD = "animations";
+
     private static final @NotNull String NAME_FIELD = "name";
     private static final @NotNull String FIRST_FRAME_SET_FIELD = "firstFrameSet";
     private static final @NotNull String FRAME_COUNT_FIELD = "frameCount";
@@ -80,6 +82,7 @@ public final class ScrCrossoverAnimation {
             fields.put(LOOP_FIELD, animation.loop);
             fields.put(HOLD_LAST_FRAME_FIELD, animation.holdLastFrame);
             fields.put(ACTION_FRAMES_FIELD, toList(animation.actionFrames));
+
             entries.add(fields);
         }
 
@@ -173,8 +176,7 @@ public final class ScrCrossoverAnimation {
      * @param loop          whether the animation repeats
      * @param holdLastFrame whether the last frame stays when the animation ends
      * @param actionFrames  the frames at which the unit acts (the attack hits)
-     * @throws IllegalArgumentException if the first frame set is negative, the animation has no frame or no played frame, the waits do not cover
-     *                                  every frame or a played or acting frame does not exist
+     * @throws IllegalArgumentException if a count is out of range, the waits do not cover every frame, the play order is empty or a played or acting frame does not exist
      */
     public ScrCrossoverAnimation(@NotNull String name, int firstFrameSet, int frameCount,
                                  int @NotNull [] playOrder, int @NotNull [] waits, boolean loop, boolean holdLastFrame,
@@ -252,7 +254,7 @@ public final class ScrCrossoverAnimation {
 
     /**
      * Returns the first frame of the frame files that shows a frame of the animation: the frame of direction {@code 0} (north) of its frame set,
-     * as the script's {@code playfram} takes it.
+     * as the iscript opcode {@code playfram} takes it.
      *
      * @param frame the frame of the animation
      * @return the frame in the frame files

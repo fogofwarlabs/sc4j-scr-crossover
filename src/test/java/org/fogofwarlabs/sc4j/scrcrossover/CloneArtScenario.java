@@ -1,6 +1,7 @@
 package org.fogofwarlabs.sc4j.scrcrossover;
 
 import org.fogofwarlabs.sc4j.base.json.JsonReader;
+import org.fogofwarlabs.sc4j.scr.core.test.TestWorkUtils;
 import org.fogofwarlabs.sc4j.scr.data.format.image.GrpFile;
 import org.fogofwarlabs.sc4j.scr.data.resource.ScrModFiles;
 import org.fogofwarlabs.sc4j.scr.game.state.GameData;
@@ -16,8 +17,8 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * Test code that runs inside the clone of SC:R Crossover ({@link CloneRunScenario}) and checks the SD frames of every art set, registered as a unit
- * or not: the crossover's art file reader of the jar makes them from the installation's palettes.
+ * Test code that runs inside the clone of SC:R Crossover ({@link CloneRunScenario}) and checks the SD frames of every art set. The crossover's
+ * art file reader in the jar makes the frames from the installation's palettes.
  */
 public final class CloneArtScenario {
     /**
@@ -28,8 +29,10 @@ public final class CloneArtScenario {
      * The crossover's graphics class in the jar, whose {@code createFiles} creates the art file reader.
      */
     private static final @NotNull String UNIT_GRAPHICS_CLASS = "org.fogofwarlabs.sc4j.scrcrossover.ScrCrossoverUnitGraphics";
+
     private static final int DIRECTIONS = 17;
     private static final int MAXIMUM_GRP_SIZE = 255;
+
     private static final int FIRST_TEAM_INDEX = 8;
     private static final int LAST_TEAM_INDEX = 15;
     private static final int FIRST_UNIT_INDEX = 16;
@@ -37,14 +40,14 @@ public final class CloneArtScenario {
 
     /**
      * Checks that the SD frames of every art set are made from the installation's palettes: one canvas of the set's canvas size (at most the
-     * GRP limit) per frame of its animations, the unit's frames with team color indices {@code 8..15} and shared unit colors only, and a shadow
-     * in its shadow's frames.
+     * GRP limit) per frame of its animations, the unit's frames with team colour indices {@code 8..15} and shared unit colours only, and a
+     * shadow in its shadow's frames.
      *
-     * @param installation the SC:R installation
+     * @param installation the StarCraft: Remastered installation
      * @throws Exception if the installation or the crossover's graphics cannot be read
      */
     public static void checkSdFrames(@NotNull Path installation) throws Exception {
-        try (GameData gameData = GameData.loadFrom(installation)) {
+        try (GameData gameData = GameData.loadFrom(installation, TestWorkUtils.getCompute())) {
             ScrModFiles files = createFiles(gameData);
 
             for (String set : ART_SETS) {

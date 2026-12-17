@@ -19,12 +19,12 @@ import java.io.IOException;
 import java.util.List;
 
 /**
- * Tests the join of SC:R Crossover into a Beacon.Link room of the SC:R mod on 127.0.0.1, with the identities the runtime computes for the two built
- * jars: the clone lists no room of the SC:R mod, and a room that the SC:R mod's Beacon.Link provider hosts refuses the clone's join as
- * another mod.
+ * Checks that SC:R Crossover, with the identity the runtime computes for its built jar, lists no Beacon.Link room of the SC:R mod and that
+ * such a room refuses its join as another mod.
  */
 final class ScrCrossoverRoomJoinTest {
     private static final @NotNull String GAME_NAME = "s4jscrgame";
+
     private static final long CONNECT_MILLISECONDS = 20_000L;
     private static final long STEP_MILLISECONDS = 100L;
 

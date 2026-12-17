@@ -13,6 +13,7 @@ import org.fogofwarlabs.sc4j.scr.client.world.ScrGameView;
 import org.fogofwarlabs.sc4j.scr.client.world.WorldSceneExtraction;
 import org.fogofwarlabs.sc4j.scr.content.ScrAddedGraphics;
 import org.fogofwarlabs.sc4j.scr.content.ScrUnitIds;
+import org.fogofwarlabs.sc4j.scr.core.test.TestWorkUtils;
 import org.fogofwarlabs.sc4j.scr.data.format.casc.CascStorage;
 import org.fogofwarlabs.sc4j.scr.data.format.iscript.IscriptHeader;
 import org.fogofwarlabs.sc4j.scr.data.format.iscript.IscriptInstruction;
@@ -46,31 +47,36 @@ import static org.lwjgl.opengl.GL33C.GL_NO_ERROR;
 import static org.lwjgl.opengl.GL33C.glGetError;
 
 /**
- * Draws sample sheets of an added unit of SC:R Crossover inside the clone ({@link CloneRunScenario}) in a hidden window: every animation
- * (rows idle, walk, attack at its action frame, death) in five facings (south, south-east, east, north and the mirrored west), each with its shadow,
- * beside native units (Unity-chan: a Terran Marine and Terran Goliath; the Myriarch: a Zerg Hive), in the SD renderer, the HD renderer and the HD
- * renderer with lighting, for two player colors. It checks that the unit draws, that its team color follows the player color in each mode and
- * that lighting changes the HD picture, and writes the sheets as PNG files.
+ * Draws sample sheets of an added unit of SC:R Crossover inside the clone ({@link CloneRunScenario}) in a hidden window. A sheet shows every
+ * animation (rows idle, walk, attack at its action frame, death) in five facings (south, south-east, east, north and the mirrored west), each
+ * with its shadow, beside native units (Unity-chan: a Terran Marine and Terran Goliath; the Myriarch: a Zerg Hive). The sheets are drawn in
+ * the SD renderer, the HD renderer and the HD renderer with lighting, for two player colours. The scenario checks that the unit draws, that
+ * its team colour follows the player colour in each mode and that lighting changes the HD picture, and writes the sheets as PNG files. It also
+ * draws the Myriarch's direction sheet and its flight and death in a live game.
  */
 public final class CloneRenderScenario {
     /**
-     * The side of a cell of Unity-chan's and of the Myriarch's sheet in SD pixels: the unit's frames fit. The sheets are drawn one cell at a time
-     * into a hidden window of one HD cell ({@link #HD_PIXEL_SCALE} times larger), which fits every screen.
+     * The side of a cell of Unity-chan's and of the Myriarch's sheet in SD pixels. The sheets are drawn one cell at a time into a hidden window
+     * of one HD cell ({@link #HD_PIXEL_SCALE} times larger).
      */
     private static final int UNITY_CHAN_CELL = 96;
     private static final int MYRIARCH_CELL = 224;
     private static final int HD_PIXEL_SCALE = 4;
+
     private static final int JUNGLE_TILESET = 4;
     private static final int TILE = 0x20;
     private static final int MAP_TILES = 128;
+
     private static final int ALPHA_SHIFT = 24;
     private static final int OPAQUE_ALPHA = 0xFF;
+
     private static final int DIRECTIONS = 17;
     private static final int MIRRORED_WEST = 8;
     /**
      * The facings of the columns after the Marine and the Goliath: south, south-east, east, north, and west (east mirrored).
      */
     private static final int @NotNull [] FACINGS = {16, 12, 8, 0, MIRRORED_WEST};
+
     /**
      * The frame set of each row: the middle idle frame, a walk frame, the attack's action frame (Unity-chan's muzzle flash, the Myriarch's fire
      * breath) and the last death frame; Unity-chan's and the Myriarch's.
@@ -87,8 +93,9 @@ public final class CloneRenderScenario {
      */
     private static final int MYRIARCH_IMAGES = 3;
     private static final int FIRE_IMAGE = 2;
+
     /**
-     * The SD pixels a shadow is drawn below its unit: none for Unity-chan, a native air unit's 42 for the flying Myriarch.
+     * The SD pixels a shadow is drawn below its unit: none for Unity-chan, a native air unit's {@code 42} for the flying Myriarch.
      */
     private static final int UNITY_CHAN_SHADOW_OFFSET = 0;
     private static final int MYRIARCH_SHADOW_OFFSET = 42;
@@ -102,6 +109,7 @@ public final class CloneRenderScenario {
      * The image of a native unit drawn without a shadow image.
      */
     private static final int NO_SHADOW = -1;
+
     /**
      * The frame sets of the direction sheet's Myriarch rows: its first idle and first flight frame.
      */
@@ -114,26 +122,29 @@ public final class CloneRenderScenario {
     private static final int ROW_FRAME_SET = 2;
     private static final int ROW_SHADOW_OFFSET = 3;
     /**
-     * The texture pixels per game pixel of the direction sheet's HD drawing (the HD2 quality, so the sheet stays a few thousand pixels wide).
+     * The texture pixels per map pixel of the direction sheet's HD drawing (the HD2 quality).
      */
     private static final int HD2_PIXEL_SCALE = 2;
+
     /**
-     * The walk sheet: its cells (the walk's, then the death's), the frames before each cell of the walk and of the death, and the pixels the
-     * Myriarch is sent from the Hive's place.
+     * The walk sheet: its cells (the walk's, then the death's), the frames before each cell of the walk and of the death, and the map pixels
+     * the Myriarch is sent from the Hive's place.
      */
     private static final int WALK_CELLS = 8;
     private static final int DEATH_CELLS = 2;
     private static final int WALK_SHOT_FRAMES = 12;
     private static final int DEATH_SHOT_FRAMES = 7;
     private static final int WALK_DISTANCE = 256;
+
     private static final int RED_PLAYER = 0;
     private static final int BLUE_PLAYER = 1;
+
     /**
-     * The animation of an image's script that creates its shadow image.
+     * The iscript animation that creates an image's shadow image.
      */
     private static final int INIT_ANIMATION = 0;
     /**
-     * The color target of the window, which a drawn cell is read from.
+     * The colour target of the window, which a drawn cell is read from.
      */
     private static final int WINDOW_COLOR_TARGET = 0;
 
@@ -199,8 +210,8 @@ public final class CloneRenderScenario {
         }
 
         /**
-         * Draws the sheet for the red and the blue player, writes both, and checks that the unit draws and that its team color follows the
-         * player color.
+         * Draws the sheet for the red and the blue player, writes both, and checks that the unit draws and that its team colour follows the
+         * player colour.
          *
          * @return the red player's sheet
          */
@@ -212,6 +223,7 @@ public final class CloneRenderScenario {
 
             writeSheet(red, this.getWidth() * scale, this.getHeight() * scale, output.resolve(this.name + "-" + mode + "-red.png"));
             writeSheet(blue, this.getWidth() * scale, this.getHeight() * scale, output.resolve(this.name + "-" + mode + "-blue.png"));
+
             Assertions.assertFalse(Arrays.equals(red, empty), mode + ": the unit draws pixels.");
             Assertions.assertFalse(Arrays.equals(red, blue), mode + ": the team color follows the player color.");
 
@@ -246,7 +258,7 @@ public final class CloneRenderScenario {
         }
 
         /**
-         * Draws the whole sheet with the camera on one cell.
+         * Draws every image of the sheet with the camera on one cell.
          */
         private void drawCell(@NotNull WorldRenderer world, @NotNull SceneRenderer scene, int scale, int player, boolean unit,
                               int cellColumn, int cellRow) throws IOException {
@@ -289,7 +301,7 @@ public final class CloneRenderScenario {
     /**
      * Draws Unity-chan's sample sheets and checks them.
      *
-     * @param installation the SC:R installation
+     * @param installation the StarCraft: Remastered installation
      * @param output       the folder that receives the sheets {@code unitychan-<mode>-<player>.png}
      * @throws IOException if the installation or the crossover's graphics cannot be read, or a sheet cannot be written
      */
@@ -313,7 +325,7 @@ public final class CloneRenderScenario {
     /**
      * Draws the Myriarch's sample sheets beside a Zerg Hive and checks them.
      *
-     * @param installation the SC:R installation
+     * @param installation the StarCraft: Remastered installation
      * @param output       the folder that receives the sheets {@code myriarch-<mode>-<player>.png}
      * @throws IOException if the installation or the crossover's graphics cannot be read, or a sheet cannot be written
      */
@@ -326,7 +338,8 @@ public final class CloneRenderScenario {
 
         Arrays.fill(tiles, TILE);
 
-        try (CascStorage storage = CascStorage.open(installation); GameData gameData = GameData.loadFrom(installation);
+        try (CascStorage storage = CascStorage.open(installation, TestWorkUtils.getCompute());
+             GameData gameData = GameData.loadFrom(installation, TestWorkUtils.getCompute());
              WorldRenderer world = new WorldRenderer(device)) {
             // A started game builds the game definition, which closes the registration of the added graphics.
             RunningGameScenario.start(gameData);
@@ -370,8 +383,9 @@ public final class CloneRenderScenario {
                     sheet.check(world, scene, 1, pixels, output, "sd");
                 }
 
-                HdSceneRenderer scene = new HdSceneRenderer(world, HdRenderAssets.load(ScrResourceProvider.borrow(storage, graphics), content,
-                                                                                       JUNGLE_TILESET, HdRenderAssets.Quality.HD));
+                HdSceneRenderer scene = new HdSceneRenderer(TestWorkUtils.getScope(), world,
+                                                            HdRenderAssets.load(ScrResourceProvider.borrow(storage, graphics), content,
+                                                                                JUNGLE_TILESET, HdRenderAssets.Quality.HD));
 
                 try {
                     world.setRenderScaleLimit(HdRenderAssets.Quality.HD.getScale());
@@ -401,7 +415,7 @@ public final class CloneRenderScenario {
      * set of {@link #DIRECTION_SHEET_FRAME_SETS} of the Myriarch, each in the 17 rendered directions (north, clockwise to south), every image
      * with its shadow, at the same scale, in the SD renderer and the HD renderer (HD2 quality); every direction of the Myriarch draws.
      *
-     * @param installation the SC:R installation
+     * @param installation the StarCraft: Remastered installation
      * @param output       the folder that receives {@code myriarch-directions-<mode>.png}
      * @throws IOException if the installation or the crossover's graphics cannot be read, or a sheet cannot be written
      */
@@ -413,7 +427,8 @@ public final class CloneRenderScenario {
 
             Arrays.fill(tiles, TILE);
 
-            try (CascStorage storage = CascStorage.open(installation); GameData gameData = GameData.loadFrom(installation);
+            try (CascStorage storage = CascStorage.open(installation, TestWorkUtils.getCompute());
+                 GameData gameData = GameData.loadFrom(installation, TestWorkUtils.getCompute());
                  WorldRenderer world = new WorldRenderer(window.getGraphicsDevice())) {
                 RunningGameScenario.start(gameData);
 
@@ -440,8 +455,9 @@ public final class CloneRenderScenario {
                         writeDirections(world, scene, 1, pixels, rows, output.resolve("myriarch-directions-sd.png"));
                     }
 
-                    HdSceneRenderer scene = new HdSceneRenderer(world, HdRenderAssets.load(ScrResourceProvider.borrow(storage, graphics), content,
-                                                                                           JUNGLE_TILESET, HdRenderAssets.Quality.HD2));
+                    HdSceneRenderer scene = new HdSceneRenderer(TestWorkUtils.getScope(), world,
+                                                                HdRenderAssets.load(ScrResourceProvider.borrow(storage, graphics), content,
+                                                                                    JUNGLE_TILESET, HdRenderAssets.Quality.HD2));
 
                     try {
                         world.setRenderScaleLimit(HdRenderAssets.Quality.HD2.getScale());
@@ -464,11 +480,11 @@ public final class CloneRenderScenario {
 
     /**
      * Draws the Myriarch of a live game of the clone as the game shows it (the world's sprites with their shadows, the selection circle and the
-     * health bar, on the map's terrain): after the Hive morphs into it, it walks from the Hive's place to a clicked position, one cell every
+     * health bar, on the map's terrain): after the Hive morphs into it, it flies from the Hive's place to a clicked position, one cell every
      * {@link #WALK_SHOT_FRAMES} frames, then it dies, two cells of its death; in the SD renderer and the HD renderer. Checks that it moves from
      * cell to cell and that each cell draws, and writes {@code myriarch-walk-<mode>.png}.
      *
-     * @param installation the SC:R installation
+     * @param installation the StarCraft: Remastered installation
      * @param output       the folder that receives the sheets
      * @throws IOException if the installation or the crossover's graphics cannot be read, or a sheet cannot be written
      */
@@ -486,7 +502,8 @@ public final class CloneRenderScenario {
     }
 
     private static void drawWalkSheet(@NotNull GraphicsDevice device, @NotNull Path installation, @NotNull Path output, boolean hd) throws IOException {
-        try (CascStorage storage = CascStorage.open(installation); GameData gameData = GameData.loadFrom(installation);
+        try (CascStorage storage = CascStorage.open(installation, TestWorkUtils.getCompute());
+             GameData gameData = GameData.loadFrom(installation, TestWorkUtils.getCompute());
              WorldRenderer world = new WorldRenderer(device)) {
             CloneZergPlayer zerg = CloneMorphScenario.start(gameData, installation);
             Unit myriarch = CloneMorphScenario.morphToHive(zerg);
@@ -510,11 +527,12 @@ public final class CloneRenderScenario {
             world.loadMap(resources, content, map.getTileset(), map.getWidth(), map.getHeight(), copyTileIds(map));
 
             if (hd) {
-                HdSceneRenderer hdScene = new HdSceneRenderer(world,
+                HdSceneRenderer hdScene = new HdSceneRenderer(TestWorkUtils.getScope(), world,
                                                               HdRenderAssets.load(resources, content, map.getTileset(), HdRenderAssets.Quality.HD));
 
                 scene      = hdScene;
                 closeScene = hdScene::close;
+
                 world.setRenderScaleLimit(HdRenderAssets.Quality.HD.getScale());
             } else {
                 ClassicSceneRenderer classicScene = new ClassicSceneRenderer(world, resources, map.getTileset());
@@ -612,8 +630,8 @@ public final class CloneRenderScenario {
     }
 
     /**
-     * Draws the direction sheet cell by cell (each row's shadow image, main image, frame set and shadow offset; one column per direction) and writes
-     * it; checks that every cell of the Myriarch's rows draws.
+     * Draws the direction sheet cell by cell (each row's shadow image, main image, frame set and shadow offset; one column per direction) and
+     * writes it; checks that every cell of the Myriarch's rows draws.
      */
     private static void writeDirections(@NotNull WorldRenderer world, @NotNull SceneRenderer scene, int scale, @NotNull ByteBuffer pixels,
                                         int @NotNull [] @NotNull [] rows, @NotNull Path file) throws IOException {
@@ -714,7 +732,7 @@ public final class CloneRenderScenario {
     }
 
     /**
-     * Finds the shadow image that the installed script of an image creates in its {@code Init} animation.
+     * Finds the shadow image that the installed iscript of an image creates in its {@code Init} animation.
      */
     private static int findShadowImage(@NotNull GameData gameData, int image) {
         IscriptHeader header = gameData.getIscript().findHeader(gameData.getImageTypes().getIscript(image));

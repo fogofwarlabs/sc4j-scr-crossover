@@ -8,7 +8,7 @@ import java.util.List;
 /**
  * Writes the difference of two texts line by line in the unified diff form: a {@code ---} and a {@code +++} line naming the two texts, then
  * hunks with {@value #CONTEXT_LINES} unchanged lines around each change. The lines are matched by their longest common subsequence after the
- * common first and last lines are set aside, so the work grows with the changed part only.
+ * common first and last lines are set aside.
  */
 public final class LineDiffUtils {
     /**
@@ -68,6 +68,7 @@ public final class LineDiffUtils {
             }
 
             appendHunk(builder, lines, start, end);
+
             index = end;
         }
 
