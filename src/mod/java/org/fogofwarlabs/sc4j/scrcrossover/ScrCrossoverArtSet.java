@@ -8,7 +8,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * An art set of SC:R Crossover: the baked frames and interface art of one added unit, or the baked frames of an overlay image of a unit, in
  * {@code third-party/<name>/} of the repository, and the files the art converter makes from them under {@code third-party/<name>/} of the jar,
- * with the NOTICE and license files of the unit's folder. Each set has its own SD canvas, pivot, shadow offset and baked quality; the jar paths
+ * with the NOTICE and licence files of the unit's folder. Each set has its own SD canvas, pivot, shadow offset and baked quality; the jar paths
  * of its files are given here, and {@link ScrCrossoverArtFiles} makes its SD frames.
  */
 public enum ScrCrossoverArtSet {
@@ -20,7 +20,7 @@ public enum ScrCrossoverArtSet {
     /**
      * The flying giant dragon Myriarch: frames baked at HD2 (scale {@code 2}), which the HD renderer also draws, on the largest canvas a GRP
      * frame holds that is a multiple of four, {@code 252} SD pixels; the body flies around the image position, its ground point and its shadow
-     * image lie {@code 42} pixels below it, as for the air units of the game, and the selection circle lies under the body.
+     * image lie {@code 42} pixels below it, as for the native air units, and the selection circle lies under the body.
      */
     MYRIARCH("myriarch", 252, 42, 42, 16, AssetResolver.AssetSet.HD2, true),
     /**
@@ -101,7 +101,7 @@ public enum ScrCrossoverArtSet {
 
     /**
      * Returns the distance of the shadow image below the image position. The shadow frames' ground point is the shadow image's position, which
-     * the unit's script places this far below its own ({@code imgul}).
+     * the unit's iscript places this far below its own ({@code imgul}).
      *
      * @return the distance, in SD pixels
      */
@@ -110,7 +110,7 @@ public enum ScrCrossoverArtSet {
     }
 
     /**
-     * @return the distance of the selection circle below the image position, in SD pixels ({@code sprites.dat} Y Position)
+     * @return the distance of the selection circle below the image position, in SD pixels ({@code sprites.dat} selection circle offset)
      */
     public int getSelectionCircleOffset() {
         return this.selectionCircleOffset;
@@ -134,7 +134,7 @@ public enum ScrCrossoverArtSet {
     }
 
     /**
-     * @return the jar folder of the set, holding its NOTICE and license files
+     * @return the jar folder of the set, holding its NOTICE and licence files
      */
     public @NotNull String getFolder() {
         return THIRD_PARTY_FOLDER + this.name + "/";
@@ -170,7 +170,7 @@ public enum ScrCrossoverArtSet {
     }
 
     /**
-     * Returns the SD frames in true color: a PNG of {@link ScrCrossoverArtFiles#DIRECTIONS} canvases per row, one row per frame set, with red,
+     * Returns the SD frames in true colour: a PNG of {@link ScrCrossoverArtFiles#DIRECTIONS} canvases per row, one row per frame set, with red,
      * green, blue and alpha.
      *
      * @return the jar path
@@ -180,7 +180,7 @@ public enum ScrCrossoverArtSet {
     }
 
     /**
-     * @return the masks of the SD frames, laid out as {@link #getSdColors()}: the team color mask in red and the shadow's strength in green
+     * @return the masks of the SD frames, laid out as {@link #getSdColors()}: the team colour mask in red and the shadow's strength in green
      */
     public @NotNull String getSdMasks() {
         return this.getGraphicsFolder() + "sd-masks.png";

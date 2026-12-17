@@ -9,8 +9,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Checks inside the clone that the SD frames of every art set of SC:R Crossover are made from the installation's palettes
- * ({@link CloneArtScenario}) and that the added units draw with their team color in the SD, HD and lit HD renderers
- * ({@link CloneRenderScenario}).
+ * ({@link CloneArtScenario}) and that the added units draw with their team colour in the SD, HD and lit HD renderers, in every direction and
+ * in a live game ({@link CloneRenderScenario}). The drawing checks run only when the build sets {@code sc4j.render.smoke}.
  */
 @RequiresInstallation
 final class ScrCrossoverArtFilesTest {

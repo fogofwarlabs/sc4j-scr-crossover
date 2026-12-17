@@ -32,15 +32,15 @@ import java.util.function.Function;
 
 /**
  * The graphics and interface art of an added unit of SC:R Crossover, registered from one art set ({@link ScrCrossoverArtSet}) into the
- * installed data: the shadow image, the script made from the set's animations, the unit image, the sprite and the flingy entry, the portrait,
+ * installed data: the shadow image, the iscript made from the set's animations, the unit image, the sprite and the flingy entry, the portrait,
  * the command icon and the wireframe. The unit types ({@link ScrCrossoverUnitUtils}, {@link ScrCrossoverMyriarchUtils}) name the registered
  * entries.
  * <p>
- * The script plays the animations {@value #IDLE}, {@value #WALK}, {@value #ATTACK} and {@value #DEATH}: idle in its play order (with the
+ * The iscript plays the animations {@value #IDLE}, {@value #WALK}, {@value #ATTACK} and {@value #DEATH}: idle in its play order (with the
  * shadow image created first, {@link ScrCrossoverArtSet#getShadowOffset()} below the image position), the walk (moving the unit by its walk
- * step per game frame when its flingy entry lets the script move it), the ground and the air attack, whose first action frame plays the
- * attack's instructions ({@link Attack}: the attack of a native weapon type's own script, or the mod's own instructions such as an overlay and
- * shifted projectiles), and the death with the voice's death sound, holding its last frame. A set with overlay offsets
+ * step per game frame when its flingy entry lets the iscript move it), the ground and the air attack, whose first action frame plays the
+ * attack's instructions ({@link Attack}: the attack from a native unit type's own iscript, or the mod's own instructions such as an overlay and
+ * shifted bullets), and the death with the voice's death sound, holding its last frame when the animation holds it. A set with overlay offsets
  * ({@link ScrCrossoverArtSet#getOverlayOffsets()}) gives the unit image those offsets as its attack overlay table, where the attack's
  * {@code imgoluselo} creates an overlay image ({@link #registerOverlay}).
  * <p>
@@ -51,7 +51,7 @@ import java.util.function.Function;
  */
 public final class ScrCrossoverUnitGraphics {
     /**
-     * The top speed that keeps the one of the base flingy entry.
+     * The top speed value that keeps the top speed of the base flingy entry.
      */
     public static final int BASE_TOP_SPEED = 0;
 
@@ -72,11 +72,11 @@ public final class ScrCrossoverUnitGraphics {
     private static final int NORMAL_DRAW_FUNCTION = 0;
 
     /**
-     * The sound opcodes a native script plays a shot or death sound with.
+     * The sound opcodes a native iscript plays a shot or death sound with.
      */
     private static final int @NotNull [] SOUND_OPCODES = {IscriptOpcodes.PLAYSND, IscriptOpcodes.PLAYSNDRAND, IscriptOpcodes.PLAYSNDBTWN};
     /**
-     * The opcodes a native script attacks with: a melee weapon damages its target at once ({@code attackmelee}, which also plays the hit
+     * The opcodes a native iscript attacks with: a melee weapon damages its target at once ({@code attackmelee}, which also plays the hit
      * sound), a weapon with a bullet fires it ({@code attack}, {@code attackwith}).
      */
     private static final int @NotNull [] ATTACK_OPCODES = {IscriptOpcodes.ATTACKMELEE, IscriptOpcodes.ATTACK, IscriptOpcodes.ATTACKWITH};
@@ -102,7 +102,7 @@ public final class ScrCrossoverUnitGraphics {
      */
     public static final class Attack {
         /**
-         * Creates an {@link Attack} instance of a native unit type's weapon: the attack of an animation of its installed script, its first attack
+         * Creates an {@link Attack} instance of a native unit type's weapon: the attack of an animation of its installed iscript, its first attack
          * opcode ({@code attackmelee}, {@code attack} or {@code attackwith}: a melee weapon damages its target at once, a weapon with a bullet fires
          * it), after the last sound instruction before it when there is one.
          *
@@ -110,7 +110,7 @@ public final class ScrCrossoverUnitGraphics {
          * @param unitType the native unit type
          * @param air      {@code true} for the air attack, {@code false} for the ground attack
          * @return the created {@link Attack} instance
-         * @throws IOException if the installed script has no such attack
+         * @throws IOException if the installed iscript has no such attack
          */
         public static @NotNull Attack ofWeaponType(@NotNull GameData gameData, @NotNull UnitType unitType, boolean air) throws IOException {
             int animation = air ? ANIMATION_AIR_ATTACK_REPEAT : ANIMATION_GROUND_ATTACK_REPEAT;
@@ -167,18 +167,18 @@ public final class ScrCrossoverUnitGraphics {
      * @param files        the files of the crossover's jar ({@link #createFiles})
      * @param set          the art set
      * @param id           the unit's content id, also the id of its image, sprite and flingy entries; its shadow image's id adds {@value #SHADOW_SUFFIX}
-     * @param baseType     the native unit type whose image, script, sprite and shadow image the entries start from
-     * @param flingyType   the native unit type whose flingy entry (speed, acceleration, turning, movement control) the unit's starts from: one moved by its flingy entry for a walk of walk step {@code 0}, one moved by its script otherwise
+     * @param baseType     the native unit type whose image, iscript, sprite and shadow image the entries start from
+     * @param flingyType   the native unit type whose flingy entry (speed, acceleration, turning, movement control) the unit's starts from: one moved by its flingy entry for a walk of walk step {@code 0}, one moved by its iscript otherwise
      * @param circleType   the native unit type whose selection circle and health bar width the unit's sprite takes
      * @param groundAttack the instructions the ground attack plays at its action frame
      * @param airAttack    the instructions the air attack plays at its action frame
      * @param voiceType    the native unit type whose death sound the death plays
-     * @param walkStep     the pixels the script moves the unit per game frame of its walk, {@code 0} when its flingy entry moves it
+     * @param walkStep     the pixels the iscript moves the unit per game frame of its walk, {@code 0} when its flingy entry moves it
      * @param topSpeed     the top speed in 1/256 pixels per game frame of a unit moved by its flingy entry, or {@link #BASE_TOP_SPEED}
      * @param idleChances  the chances of the idle portrait clips, in percent
      * @return the registered graphics
-     * @throws IOException              if the crossover's graphics or the installed scripts cannot be read
-     * @throws IllegalArgumentException if the flingy entry of the flingy type is not moved the way the walk is, or a top speed is given for a walk that the script moves
+     * @throws IOException              if the crossover's graphics or the installed iscripts cannot be read, or an installed iscript lacks an animation or opcode the unit takes
+     * @throws IllegalArgumentException if the flingy entry of the flingy type is not moved the way the walk is, or a top speed is given for a walk that the iscript moves
      */
     public static @NotNull ScrCrossoverUnitGraphics register(@NotNull GameData gameData, @NotNull ScrModFiles files, @NotNull ScrCrossoverArtSet set,
                                                              @NotNull ContentId id,
@@ -198,7 +198,7 @@ public final class ScrCrossoverUnitGraphics {
         IscriptInstruction deathSound = findInstruction(gameData, ScrUnits.getNativeId(voiceType), ANIMATION_DEATH, SOUND_OPCODES);
         int movementControl = walkStep == 0 ? ScrFlingyTypeView.MOVEMENT_CONTROL_FLINGY : ScrFlingyTypeView.MOVEMENT_CONTROL_ISCRIPT;
 
-        // The flingy entry's movement control matches the walk: the script's move steps or the flingy entry's speed values move the unit.
+        // The flingy entry's movement control matches the walk: the iscript's move steps or the flingy entry's speed values move the unit.
         if (gameData.getFlingyTypes().getMovementControl(baseFlingy) != movementControl) {
             throw Exceptions.newIllegalArgumentException("The walk of {0} (walk step {1}) needs a flingy entry of movement control {2}, " +
                                                          "flingy {3} has {4}.",
@@ -267,16 +267,16 @@ public final class ScrCrossoverUnitGraphics {
     /**
      * Registers an overlay image of an added unit from an art set without interface art ({@link ScrCrossoverArtSet#isUnit()} {@code false}), such as
      * a weapon's flame that the unit's attack creates ({@code imgoluselo}): an image after a native base image, drawn normally, with the set's
-     * frames and a script that plays the base image's sound (the first sound instruction of its Init animation, if any), then the set's single
+     * frames and an iscript that plays the base image's sound (the first sound instruction of its Init animation, if any), then the set's single
      * animation once in its play order, and ends.
      *
      * @param gameData  the installed data, before its first game copy
      * @param files     the files of the crossover's jar ({@link #createFiles})
      * @param set       the overlay's art set
      * @param id        the content id of the overlay's image
-     * @param baseImage the native image whose values (turning with the unit, script header) and sound the overlay starts from
+     * @param baseImage the native image whose values (turning with the unit, iscript header) and sound the overlay starts from
      * @return the image id of the overlay
-     * @throws IOException if the crossover's graphics or the installed scripts cannot be read
+     * @throws IOException if the crossover's graphics cannot be read or the overlay set does not hold exactly one animation
      */
     public static int registerOverlay(@NotNull GameData gameData, @NotNull ScrModFiles files, @NotNull ScrCrossoverArtSet set,
                                       @NotNull ContentId id,
@@ -324,7 +324,7 @@ public final class ScrCrossoverUnitGraphics {
      * @param gameData the installed data
      * @param unitType the native unit type
      * @return the image id
-     * @throws IOException if the installed script's ground attack creates no overlay
+     * @throws IOException if the installed iscript's ground attack creates no overlay
      */
     public static int findAttackOverlayImage(@NotNull GameData gameData, @NotNull UnitType unitType) throws IOException {
         return findInstruction(gameData, ScrUnits.getNativeId(unitType), ANIMATION_GROUND_ATTACK_REPEAT, IscriptOpcodes.IMGOL).getOperands()[0];
@@ -352,7 +352,7 @@ public final class ScrCrossoverUnitGraphics {
     }
 
     /**
-     * Finds the first instruction of one of the opcodes in an animation of the installed script of a native unit's image.
+     * Finds the first instruction of one of the opcodes in an animation of the installed iscript of a native unit's image.
      */
     private static @NotNull IscriptInstruction findInstruction(@NotNull GameData gameData, int unitType, int animation,
                                                                int @NotNull ... opcodes) throws IOException {
@@ -367,7 +367,7 @@ public final class ScrCrossoverUnitGraphics {
     }
 
     /**
-     * Finds an animation of the installed script of a native unit's image.
+     * Finds an animation of the installed iscript of a native unit's image.
      */
     private static IscriptHeader.@NotNull Animation findAnimation(@NotNull GameData gameData, int unitType, int animation) throws IOException {
         int flingy = gameData.getUnitTypes().getFlingyType(unitType);
@@ -386,7 +386,7 @@ public final class ScrCrossoverUnitGraphics {
     }
 
     /**
-     * Finds the attack of an animation of the installed script of a native unit's image: its first attack opcode ({@link #ATTACK_OPCODES}), after
+     * Finds the attack of an animation of the installed iscript of a native unit's image: its first attack opcode ({@link #ATTACK_OPCODES}), after
      * the last sound instruction before it when there is one.
      */
     private static @NotNull List<@NotNull IscriptInstruction> findAttack(@NotNull GameData gameData, int unitType, int animation) throws IOException {

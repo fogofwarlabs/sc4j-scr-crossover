@@ -22,8 +22,8 @@ import java.nio.file.Path;
 import java.util.Map;
 
 /**
- * Checks that the runtime loads SC:R Crossover with the SC:R installation through the whole mod sequence to a mod identity of its own,
- * beside the SC:R mod in an install with one saved StarCraft: Remastered folder.
+ * Checks that the runtime loads SC:R Crossover with the StarCraft: Remastered installation through the whole mod sequence to a mod identity of
+ * its own, beside the SC:R mod in an install with one saved StarCraft: Remastered folder.
  */
 @RequiresInstallation
 final class ScrCrossoverModTest {

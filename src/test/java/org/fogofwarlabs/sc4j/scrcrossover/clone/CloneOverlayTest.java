@@ -12,9 +12,10 @@ import java.nio.file.Path;
 import java.util.List;
 
 /**
- * Checks that the overlay files of a clone replace cloned files or add new ones, that the lock records the SC:R mod file each one is made
- * from, that a changed or unrecorded SC:R mod file stops the clone with one plain line, that the difference shows the base then, the base now
- * and the overlay, and that accepting records the files again.
+ * Checks that the overlay files of a clone replace cloned files or add new ones and that a file outside the cloned modules is refused. The
+ * lock records the SC:R mod file each overlay file is made from. A changed or unrecorded SC:R mod file stops the clone with one plain line, and
+ * line endings do not count as a change. The difference shows the base then, the base now and the overlay, and accepting records the files
+ * again.
  */
 final class CloneOverlayTest {
     private static final @NotNull String TASK_PATH = ":my-mod:";
@@ -28,7 +29,7 @@ final class CloneOverlayTest {
     private static final @NotNull String OVERLAY = "first\nsecond\nthird\nfourth\n";
 
     /**
-     * Creates an SC:R mod folder with one file and an overlay that replaces that file and adds another, without a lock.
+     * Creates an SC:R mod folder with two files and an overlay that replaces one of them and adds another, without a lock.
      */
     private static @NotNull CloneOverlay createOverlay(@NotNull Path directory) throws IOException {
         Path mod = directory.resolve("scr");

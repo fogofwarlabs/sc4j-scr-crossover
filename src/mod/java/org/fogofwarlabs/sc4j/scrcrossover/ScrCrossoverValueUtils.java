@@ -10,7 +10,7 @@ import org.jetbrains.annotations.NotNull;
 
 /**
  * Writes the unit and weapon values of SC:R Crossover into a game's own tables ({@link GameData#createGameCopy}), as changed DAT files would
- * hold them: the Terran Marine costs {@value #MARINE_MINERAL_COST} minerals and trains in {@value #MARINE_BUILD_TIME} frames, and its Gauss
+ * hold them: the Terran Marine costs {@value #MARINE_MINERAL_COST} minerals and trains in {@value #MARINE_BUILD_TIME} game frames, and its Gauss
  * Rifle deals {@value #GAUSS_RIFLE_DAMAGE} damage. Every other value stays the installation's.
  * <p>
  * {@link ScrCrossoverContentExtension} calls it once per game, after the game's tables are copied from the installation and before a Use Map

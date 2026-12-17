@@ -28,7 +28,7 @@ import java.util.jar.JarFile;
 import java.util.stream.Stream;
 
 /**
- * Checks that the graphics, animations, overlay offsets, interface art, NOTICE and license files that the art converter writes into the
+ * Checks that the graphics, animations, overlay offsets, interface art, NOTICE and licence files that the art converter writes into the
  * built jar of SC:R Crossover match every art set's baked frames and metadata, and that the jar holds none of the baked frames.
  */
 final class ArtConverterTest {
@@ -63,7 +63,7 @@ final class ArtConverterTest {
     private static final int METADATA_DEPTH = 3;
 
     /**
-     * The bands of the SD colors (red, green, blue and alpha) and of the SD masks, and the channels of a decoded texture.
+     * The bands of {@code sd-colors.png} (red, green, blue and alpha) and of {@code sd-masks.png}, and the channels of a decoded texture.
      */
     private static final int COLOR_BANDS = 4;
     private static final int MASK_BANDS = 3;

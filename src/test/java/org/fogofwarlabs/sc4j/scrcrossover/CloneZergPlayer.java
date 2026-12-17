@@ -27,14 +27,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The local Zerg player of a live game of the clone (single player or one client of a LAN game) that the morph scenarios drive: the
- * preparation of the morph (resources, fast building, the completed Zerg tech buildings and Overlords), its commands (selection, building
- * morph) and queries of its units and of the creep.
+ * The local Zerg player of a live game of the clone (a single-player game or one client of a LAN game) that the morph scenarios drive. It
+ * prepares the morphs (resources, fast building, the completed Zerg tech buildings and Overlords), submits its commands (selection, building
+ * morph, right click, targeted order, stop) and queries its units and the creep.
  */
 public final class CloneZergPlayer {
     /**
-     * The units the Hive and the Myriarch need, created completed beside the start Hatchery, each with its offset from the Hatchery in pixels: the
-     * tech buildings (Spawning Pool, Queen's Nest, Ultralisk Cavern and Defiler Mound) and two Overlords for the Myriarch's eight supply.
+     * The units the Hive and the Myriarch need, created completed beside the start Hatchery, each with its offset from the Hatchery in map pixels:
+     * the tech buildings (Spawning Pool, Queen's Nest, Ultralisk Cavern and Defiler Mound) and two Overlords for the Myriarch's eight supply.
      */
     private static final int @NotNull [] @NotNull [] PREPARED_UNITS = {{ScrUnitIds.ZERG_SPAWNING_POOL, -160, -128},
                                                                        {ScrUnitIds.ZERG_QUEENS_NEST, 160, -128},
@@ -122,9 +122,9 @@ public final class CloneZergPlayer {
     }
 
     /**
-     * Prepares the morphs of players inside a command dispatch, as a game's own step: each player gets {@link #RESOURCES} minerals and gas and
-     * the completed tech buildings and Overlords beside its start Hatchery, and the game builds sixteen times as fast (the Operation Cwal flag).
-     * Every client of a game must do it for the same players in the same frame.
+     * Prepares the morphs of players inside a command dispatch, as a game's own step. Each player gets {@link #RESOURCES} minerals and gas and
+     * the completed tech buildings and Overlords beside its start Hatchery, and the game builds sixteen times as fast (the Operation CWAL cheat
+     * flag). Every client of a game must do it for the same players in the same frame.
      *
      * @param players the players, in the same order on every client
      */
@@ -244,7 +244,7 @@ public final class CloneZergPlayer {
     /**
      * Finds the first other player that has a Hatchery, failing if there is none.
      *
-     * @return the enemy player: the computer of a single player game
+     * @return the enemy player: the computer player of a single-player game
      */
     public int findEnemyPlayer() {
         for (int owner = 0; owner < PlayerTable.PLAYABLE_PLAYER_SLOTS; owner++) {

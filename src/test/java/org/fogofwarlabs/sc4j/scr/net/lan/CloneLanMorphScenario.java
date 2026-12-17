@@ -27,11 +27,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * Test code that runs inside the clone of SC:R Crossover and plays a LAN game of the clone with the Myriarch's morph: two Zerg players join
- * over the SC:R mod's in-memory LAN scenario (the clone's own LAN lobby and turn transport), each prepares its morphs in the same frame
- * ({@link CloneZergPlayer#prepareMorphs}) and morphs its start Hatchery into a Lair, a Hive and the Myriarch by commands, then flies the
- * Myriarch away from the Hive's place; both clients hash every frame alike, report no Sync mismatch and end with both players' Myriarchs at
- * their flights' ends.
+ * Test code that runs inside the clone of SC:R Crossover and plays a LAN game of the clone with the Myriarch's morph. Two Zerg players join
+ * over the SC:R mod's in-memory LAN scenario, which uses the clone's own LAN lobby and turn transport. Each client prepares every player's
+ * morphs in the same frame ({@link CloneZergPlayer#prepareMorphs}), morphs its start Hatchery into a Lair, a Hive and the Myriarch by
+ * commands, and flies the Myriarch away from the Hive's place. Both clients have the same unit hash at every frame both reach, report no sync
+ * mismatch and end with both players' Myriarchs at their flights' ends.
  */
 public final class CloneLanMorphScenario {
     private static final int PLAYERS = 2;
@@ -53,11 +53,11 @@ public final class CloneLanMorphScenario {
     private static final @NotNull String MAPS_FOLDER = "Maps";
 
     /**
-     * The frames the game runs: the three morphs at sixteen times the building speed take about 400.
+     * The frames the game runs. The three morphs take about 400 frames at sixteen times the build speed.
      */
     private static final int FRAMES = 900;
     /**
-     * The pixels each Myriarch flies from its Hive's place toward the middle of the map, and the pixels it may stop short.
+     * The map pixels each Myriarch flies from its Hive's place toward the middle of the map, and the map pixels it may stop short.
      */
     private static final int WALK_DISTANCE = 256;
     private static final int ARRIVAL_DISTANCE = 32;
@@ -70,7 +70,7 @@ public final class CloneLanMorphScenario {
     /**
      * Plays the LAN game and checks it.
      *
-     * @param installation the SC:R installation
+     * @param installation the StarCraft: Remastered installation
      * @throws Exception if the installation cannot be read or the game fails
      */
     public static void playMorph(@NotNull Path installation) throws Exception {
@@ -233,7 +233,7 @@ public final class CloneLanMorphScenario {
 
     /**
      * Gives a client's commands at a frame: the preparation of every player's morphs, then each morph of the local player once the morph
-     * before it is complete, then the walk of the completed Myriarch to a position.
+     * before it is complete, then the right click that sends the completed Myriarch to a position.
      *
      * @return the index of the next morph
      */

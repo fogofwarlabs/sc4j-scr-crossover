@@ -19,9 +19,9 @@ import java.util.Enumeration;
 import java.util.List;
 
 /**
- * Runs the classes of one built mod jar in its own mod class loader, as the runtime loads a mod: the platform and engine packages come only
+ * Runs the classes of one built mod jar in its own mod class loader, as the runtime loads a mod. The platform and engine packages come only
  * from the test's class loader, every other class and resource from the jar first. The mod's classes share only the engine's types with the
- * test; the test reaches the mod's own public API by reflection: by class name, member name and the arguments, whose count and types select
+ * test. The test reaches the mod's own public API by reflection: by class name, member name and the arguments, whose count and types select
  * the public method or constructor.
  */
 final class ModJarScenario implements AutoCloseable {
@@ -154,7 +154,7 @@ final class ModJarScenario implements AutoCloseable {
     }
 
     /**
-     * Checks a result that must exist.
+     * Checks that a mod call returned a value.
      *
      * @param value the result
      * @return the result
@@ -167,7 +167,8 @@ final class ModJarScenario implements AutoCloseable {
 
     /**
      * Calls the public method (or, without a name, the public constructor) of a mod class whose parameters take the arguments. A failure of the
-     * mod's code comes back as an {@link IllegalStateException} with the mod's exception as its cause.
+     * mod's code comes back as an {@link IllegalStateException} with the mod's exception as its cause. The test fails if no public method or
+     * constructor takes the arguments.
      */
     private static @Nullable Object call(@NotNull Class<?> type, @Nullable Object target, @Nullable String name,
                                          @Nullable Object @NotNull ... arguments) throws ReflectiveOperationException {
@@ -222,7 +223,7 @@ final class ModJarScenario implements AutoCloseable {
     /**
      * Creates a {@link ModJarScenario} instance with a mod class loader of the jar under the test's class loader.
      *
-     * @param modId the mod id, the class loader's name
+     * @param modId the mod id, which names the class loader {@code mod:<id>}
      * @param jar   the built mod jar
      * @throws IOException if the jar path is not a valid URL
      */

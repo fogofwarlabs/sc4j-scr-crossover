@@ -52,7 +52,7 @@ public final class ScrCrossoverTestResources {
 
     /**
      * Returns the folder of the art sets of SC:R Crossover: one folder per set holding the baked frames, their {@code metadata.json}, the NOTICE
-     * and the license files.
+     * and the licence files.
      *
      * @return the folder of the art sets
      * @throws IllegalStateException if the build did not name the folder

@@ -27,7 +27,8 @@ import java.util.function.IntSupplier;
 
 /**
  * Checks that a LAN host of SC:R Crossover or of the SC:R mod, each loaded from its built jar ({@link ModJarScenario}) on a loopback UDP
- * endpoint, refuses a joiner of the other mod with the version refusal and accepts a joiner of its own mod.
+ * endpoint, refuses a joiner of the other mod with the version refusal and accepts a joiner of its own mod. The crossover's LAN lobby has a
+ * join version of its own.
  */
 final class ScrCrossoverLanJoinTest {
     private static final @NotNull String SCR_ID = "scr";
@@ -150,7 +151,7 @@ final class ScrCrossoverLanJoinTest {
         }
 
         /**
-         * Counts the room's members: the lobby records a player or an observer holds.
+         * Counts the room's members: the room slots a player or an observer holds.
          */
         private int countMembers() throws ReflectiveOperationException {
             Object gameLobby = this.requireLobby();

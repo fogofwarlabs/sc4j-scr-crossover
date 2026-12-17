@@ -12,7 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * Holds an image as red, green, blue and alpha bytes per pixel, row-major. It reads a PNG file by its stored samples (no color space
+ * Holds an image as red, green, blue and alpha bytes per pixel, row-major. It reads a PNG file by its stored samples (no colour space
  * conversion), cuts a rectangle, scales down by a whole factor, draws another image and writes a PNG file.
  */
 final class RgbaImage {
@@ -35,7 +35,7 @@ final class RgbaImage {
     private static final int PACKED_BLUE_SHIFT = 8;
 
     /**
-     * Reads a PNG file: a gray image gives gray color, an image without alpha gives opaque pixels.
+     * Reads a PNG file: a gray image gives gray colour, an image without alpha gives opaque pixels.
      *
      * @param file the PNG file
      * @return the image
@@ -75,11 +75,11 @@ final class RgbaImage {
     }
 
     /**
-     * Creates a {@link RgbaImage} instance of one color.
+     * Creates a {@link RgbaImage} instance of one colour.
      *
      * @param width  the width
      * @param height the height
-     * @param rgba   the color, packed {@code 0xRRGGBBAA}
+     * @param rgba   the colour, packed {@code 0xRRGGBBAA}
      * @return the created {@link RgbaImage} instance
      */
     static @NotNull RgbaImage fill(int width, int height, int rgba) {
@@ -156,13 +156,13 @@ final class RgbaImage {
     }
 
     /**
-     * Cuts a rectangle; the parts outside the image take a fill color.
+     * Cuts a rectangle; the parts outside the image take a fill colour.
      *
      * @param left   the left column, may be outside the image
      * @param top    the top row, may be outside the image
      * @param width  the width
      * @param height the height
-     * @param rgba   the fill color, packed {@code 0xRRGGBBAA}
+     * @param rgba   the fill colour, packed {@code 0xRRGGBBAA}
      * @return the cut image
      */
     @NotNull RgbaImage cut(int left, int top, int width, int height, int rgba) {
@@ -194,11 +194,11 @@ final class RgbaImage {
     }
 
     /**
-     * Scales the image down by a whole factor, averaging each square of pixels. With {@code premultiplied} the color is averaged weighted by
-     * alpha (transparent pixels add no color), otherwise every channel is a plain average.
+     * Scales the image down by a whole factor, averaging each square of pixels. With {@code premultiplied} the colour is averaged weighted by
+     * alpha (transparent pixels add no colour), otherwise every channel is a plain average.
      *
      * @param factor        the factor, dividing the width and height
-     * @param premultiplied whether the color is weighted by alpha
+     * @param premultiplied whether the colour is weighted by alpha
      * @return the scaled image
      * @throws IllegalArgumentException if the factor does not divide the size
      */
@@ -240,7 +240,7 @@ final class RgbaImage {
     }
 
     /**
-     * Writes the image as a PNG file of red, green and blue, with alpha if {@code alpha}.
+     * Writes the image as a PNG file of red, green and blue, with alpha if {@code alpha}. It creates the missing parent folders.
      *
      * @param file  the PNG file
      * @param alpha whether the file keeps the alpha channel

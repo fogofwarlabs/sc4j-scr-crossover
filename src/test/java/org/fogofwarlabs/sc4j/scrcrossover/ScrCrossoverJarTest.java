@@ -23,8 +23,9 @@ import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 
 /**
- * Checks that the built jar of SC:R Crossover holds every entry of the SC:R mod jar and differs only in its own classes, art sets and overlay
- * files, and that its manifest and mod identity differ from the SC:R mod's in the mod id.
+ * Checks that the built jar of SC:R Crossover holds every entry of the SC:R mod jar and differs only in its own classes, art sets, content
+ * extension service file, NOTICE and overlay files. Its manifest has its own id and name and keeps the SC:R mod's entry, engine and shared
+ * game folder setting, and its mod identity differs from the SC:R mod's in the mod id.
  */
 final class ScrCrossoverJarTest {
     private static final @NotNull String MOD_ID = "scr-crossover";

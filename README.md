@@ -4,7 +4,7 @@
   SC:R Crossover
 </h1>
 
-<p align="center">The SC:R mod cloned into a mod of its own, with changed values and two new units.</p>
+<p align="center">The SC:R mod cloned into a mod of its own, with changed values and two added units.</p>
 
 <p align="center">
   <a href="https://github.com/fogofwarlabs/sc4j-scr-crossover/releases"><img src="https://img.shields.io/github/v/release/fogofwarlabs/sc4j-scr-crossover" alt="Release"></a>
@@ -15,45 +15,19 @@
 
 ---
 
-A clone of the [SC:R mod](https://github.com/fogofwarlabs/sc4j-scr) as its own SC4J mod (mod id `scr-crossover`, jar `scr-crossover.jar`): its own LAN join version, changed Terran Marine values, and two added units, the Terran Unity-chan (Barracks) and the Zerg Myriarch (a Hive morph). It reads the game data from the player's own StarCraft: Remastered installation.
+SC:R Crossover is a clone of the [SC:R mod](https://github.com/fogofwarlabs/sc4j-scr) as its own SC4J mod (mod id `scr-crossover`, jar `scr-crossover.jar`). It has its own LAN join version, changed Terran Marine values, and two added units: the Terran Unity-chan (trained at the Barracks) and the Zerg Myriarch (a Hive morph).
 
-The [SC:R clone modder guide](docs/scr-crossover.md) explains every step with this mod as the example.
+It reads the game data from the user's own StarCraft: Remastered installation. It keeps its own settings, storage and logs, and plays no rooms or LAN games with the SC:R mod. It shares the StarCraft: Remastered folder setting and the launcher art of the SC:R mod, and runs without `scr.jar`.
 
-- [Layout](#layout)
-- [Clone and overlay](#clone-and-overlay)
-- [Build and run](#build-and-run)
-- [Art licences](#art-licences)
-- [Releases](#releases)
-- [Licence](#licence)
+## Get the mod
 
-## Layout
+1. Download `scr-crossover.jar` from [Releases](https://github.com/fogofwarlabs/sc4j-scr-crossover/releases); `scr-crossover.jar.sha256` holds its SHA-256.
+2. Put the jar into `mods/` of your SC4J install.
+3. Start the launcher, choose "SC:R Crossover" and set the StarCraft: Remastered folder if the launcher did not find it.
 
-| Path | Contents |
-|---|---|
-| `scr/` | the SC:R mod, git submodule of [sc4j-scr](https://github.com/fogofwarlabs/sc4j-scr) |
-| `overlay/` | files that replace or add to the cloned sources (`overlay/<module>/src/main/...`) |
-| `overlay.lock`, `overlay-base/` | SHA-256 and copy of each SC:R mod file an overlay file is based on |
-| `src/clone`, `src/convert` | clone tool and art converter (build time only) |
-| `src/mod` | the mod's own classes and resources |
-| `src/test` | tests; they read the built jars |
-| `third-party/` | art sets of the added units with their licence files |
+## Build from source
 
-The clone is a separate mod: own settings, storage and logs, no rooms or LAN games with the SC:R mod. It shares the StarCraft: Remastered folder setting and the launcher art of the SC:R mod, and runs without `scr.jar`.
-
-## Clone and overlay
-
-| Task | What it does |
-|---|---|
-| `cloneScrMod` | checks `overlay.lock`, copies `src/main` of every SC:R mod module into `build/clone`, then `overlay/` over it |
-| `overlayDiff` | shows the SC:R mod's changes to files under the overlay |
-| `acceptOverlay` | records the current SC:R mod files in `overlay.lock` and `overlay-base/` |
-| `convertArt` | converts the baked frames of the art sets into graphics files |
-
-When the SC:R mod changes a file the overlay replaces, the build stops and names it: run `overlayDiff`, merge the change into the overlay file, run `acceptOverlay`. Keep the overlay small ([guide, section 2](docs/scr-crossover.md#the-overlay)).
-
-## Build and run
-
-Needs JDK 25. Commands run from the repository root (`./gradlew` on Linux).
+Needs JDK 25. Commands run from the repository root (`./gradlew` on Linux and macOS).
 
 ```powershell
 git clone --recurse-submodules https://github.com/fogofwarlabs/sc4j-scr-crossover.git
@@ -61,19 +35,21 @@ cd sc4j-scr-crossover
 .\gradlew.bat build
 ```
 
-The engine version comes from `scr/gradle.properties`. An engine checkout at `../sc4j` (or `-Psc4j.engine.dir=<folder>`) is used instead of Maven Central; `-Psc4j.engine.local=false` turns that off.
-
-To update the SC:R mod: `git submodule update --remote scr`, build, merge any stopped overlay file, and commit `scr` with `overlay/`, `overlay.lock` and `overlay-base/`.
+The engine version comes from `sc4jVersion` in `scr/gradle.properties`. An engine checkout at `../sc4j` (or `-Psc4j.engine.dir=<folder>`) is used instead of Maven Central; `-Psc4j.engine.local=false` turns that off.
 
 | Command | What it does |
 |---|---|
-| `.\gradlew.bat jar` | `build/libs/scr-crossover.jar` |
-| `.\gradlew.bat test` | tests without the installation |
-| `.\gradlew.bat integrationTest` | tests with the installation (`sc4j.data`) |
-| `..\sc4j\gradlew.bat -p ..\sc4j devInstall` | engine development install `../sc4j/build/dev-install/` |
-| `.\gradlew.bat installMod` | copies the jar into `mods/` of that install, or of `-Psc4j.install=<folder>` |
-| `.\gradlew.bat run` | runs the jar with the user data of that install |
+| `.\gradlew.bat jar` | builds `build/libs/scr-crossover.jar` |
+| `.\gradlew.bat test` | runs the tests that need no StarCraft: Remastered installation |
+| `.\gradlew.bat integrationTest` | runs the tests that need the installation (`-Psc4j.data=<folder>`) |
+| `..\sc4j\gradlew.bat -p ..\sc4j devInstall` | builds the engine development install `../sc4j/build/dev-install/` |
+| `.\gradlew.bat installMod` | copies the jar into `mods/` of that install, or of `-Psc4j.install=<folder>` without an engine checkout |
+| `.\gradlew.bat run` | runs the jar in the engine runtime with that install's user data |
 | `..\sc4j\gradlew.bat -p ..\sc4j runDevLauncher` | opens the launcher of the development install |
+
+## Documentation
+
+- [SC:R clone modder guide](docs/scr-crossover.md): clone the SC:R mod, change it, add units with their own art, and build, install and run the clone. SC:R Crossover is the example throughout.
 
 ## Art licences
 
@@ -87,7 +63,7 @@ The jar carries each set's `NOTICE.txt` and `license/` under `third-party/<set>/
 
 ## Releases
 
-`develop` sets `version=X.Y.Z` in `gradle.properties` and moves `scr` to a commit with a released `sc4jVersion`; a pull request from `develop` into `main` titled ``Release version `X.Y.Z` `` is merged with a merge commit. The push to `main` creates the GitHub release `vX.Y.Z` with `scr-crossover.jar` and `scr-crossover.jar.sha256`.
+On `develop`, set `version=X.Y.Z` in `gradle.properties` and move `scr` to a commit whose `sc4jVersion` is an engine release. Merge a pull request from `develop` into `main` titled ``Release version `X.Y.Z` `` with a merge commit. The push to `main` creates the GitHub release `vX.Y.Z` with `scr-crossover.jar` and `scr-crossover.jar.sha256`.
 
 ## Licence
 

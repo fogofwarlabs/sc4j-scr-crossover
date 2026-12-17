@@ -16,7 +16,7 @@ import java.util.List;
 /**
  * Registers the added Terran unit of SC:R Crossover, the {@value #NAME}: a unit type after the native ones that starts from the Terran
  * Marine's values, with its own name, cost, build time, hit points and size, its own graphics from the baked Unity-chan frames
- * ({@link #ART_SET}, {@link ScrCrossoverUnitGraphics}: flingy entry, sprite, image, shadow image and script) and interface art (portrait,
+ * ({@link #ART_SET}, {@link ScrCrossoverUnitGraphics}: flingy entry, sprite, image, shadow image and iscript) and interface art (portrait,
  * command icon and wireframe), and these parts of the installation by reference: the Terran Ghost's weapons and the sound of their shot, the
  * Terran Medic's voice (ready, what, annoyed and yes sounds, the death sound), and the Terran Marine's requirement (a Barracks). The Barracks
  * trains it with a button at position {@value #TRAIN_BUTTON_POSITION}. Its size on the map is the Terran Goliath's ({@link #SIZE_TYPE}). The
@@ -61,8 +61,9 @@ public final class ScrCrossoverUnitUtils {
     public static final @NotNull ScrCrossoverArtSet ART_SET = ScrCrossoverArtSet.UNITY_CHAN;
     /**
      * The native unit type whose size the unit has, read from the installation: its extents and placement box (collision and pathing), its
-     * selection circle and its health bar. The selection circle lies the art set's ground offset below the sprite position (the Goliath's
-     * distance), under the unit's feet. The unit keeps the Marine's size class (damage taken), only its size on the map is the Goliath's.
+     * selection circle and its health bar. The selection circle lies the art set's selection circle offset
+     * ({@link ScrCrossoverArtSet#getSelectionCircleOffset()}) below the sprite position, under the unit's feet. The unit keeps the Marine's size
+     * class (damage taken), only its size on the map is the Goliath's.
      */
     public static final @NotNull UnitType SIZE_TYPE = ScrUnits.TERRAN_GOLIATH;
     /**
@@ -103,8 +104,8 @@ public final class ScrCrossoverUnitUtils {
      *
      * @param gameData the installed data, before its first game copy
      * @param files    the files of the crossover's jar ({@link ScrCrossoverUnitGraphics#createFiles})
-     * @return the SC:R id of the added unit type
-     * @throws IOException if the crossover's graphics or the installed scripts cannot be read
+     * @return the SC:R unit type id of the added unit type
+     * @throws IOException if the crossover's graphics or the installed iscripts cannot be read
      */
     public static int registerUnit(@NotNull GameData gameData, @NotNull ScrModFiles files) throws IOException {
         DatTable units = gameData.getUnits();

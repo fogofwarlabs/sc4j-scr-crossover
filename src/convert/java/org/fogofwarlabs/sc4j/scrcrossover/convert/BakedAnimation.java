@@ -47,7 +47,7 @@ final class BakedAnimation {
      * @param directions the direction count the frames must have
      * @param quality    the quality the frames must be baked at, its folder name ({@code hd} or {@code hd2}): the key of the frame sizes and pivots
      * @return the animations
-     * @throws IOException if the file cannot be read, has another format, quality or direction count, or a value is missing or out of range
+     * @throws IOException if the file cannot be read, has another format, quality or direction count, a value is missing or out of range, or an animation's durations do not match its frame count
      */
     static @NotNull List<@NotNull BakedAnimation> readAll(@NotNull Path metadata, int directions, @NotNull String quality) throws IOException {
         if (!(JsonReader.parse(Files.readAllBytes(metadata)) instanceof Map<?, ?> root) || !FORMAT.equals(root.get(FORMAT_FIELD))) {
@@ -167,7 +167,7 @@ final class BakedAnimation {
     }
 
     /**
-     * @return the name, the folder of its frames ({@code hd/<name>/})
+     * @return the name, the folder of its frames under the quality folder ({@code hd/<name>/} or {@code hd2/<name>/})
      */
     @NotNull String getName() {
         return this.name;

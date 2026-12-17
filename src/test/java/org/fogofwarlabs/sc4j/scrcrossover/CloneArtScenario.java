@@ -17,8 +17,8 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * Test code that runs inside the clone of SC:R Crossover ({@link CloneRunScenario}) and checks the SD frames of every art set, registered as a
- * unit or not: the crossover's art file reader of the jar makes them from the installation's palettes.
+ * Test code that runs inside the clone of SC:R Crossover ({@link CloneRunScenario}) and checks the SD frames of every art set. The crossover's
+ * art file reader in the jar makes the frames from the installation's palettes.
  */
 public final class CloneArtScenario {
     /**
@@ -40,10 +40,10 @@ public final class CloneArtScenario {
 
     /**
      * Checks that the SD frames of every art set are made from the installation's palettes: one canvas of the set's canvas size (at most the
-     * GRP limit) per frame of its animations, the unit's frames with team color indices {@code 8..15} and shared unit colors only, and a shadow
-     * in its shadow's frames.
+     * GRP limit) per frame of its animations, the unit's frames with team colour indices {@code 8..15} and shared unit colours only, and a
+     * shadow in its shadow's frames.
      *
-     * @param installation the SC:R installation
+     * @param installation the StarCraft: Remastered installation
      * @throws Exception if the installation or the crossover's graphics cannot be read
      */
     public static void checkSdFrames(@NotNull Path installation) throws Exception {

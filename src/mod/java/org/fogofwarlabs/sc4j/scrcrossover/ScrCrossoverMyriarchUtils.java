@@ -32,7 +32,7 @@ import java.util.Map;
  * <p>
  * Its weapon breathes fire at ground and air units: the attack creates the fire breath, an overlay image of the project's own frames
  * ({@link ScrCrossoverArtSet#MYRIARCH_FIRE}, with the sound of the Firebat's flame), at the mouth by the unit image's attack overlay offsets
- * ({@code imgoluselo}), and launches {@value #BREATH_HITS} invisible projectiles of its own weapon ({@link #registerWeapon}) at the distances
+ * ({@code imgoluselo}), and launches {@value #BREATH_HITS} invisible bullets of its own weapon ({@link #registerWeapon}) at the distances
  * {@link #BREATH_DISTANCES} in front of it ({@code attkshiftproj}), each splashing the enemies around it.
  * <p>
  * When the morph completes the Hive becomes the unit and takes off: its Larvae lose their parent, its creep recedes, its supply, depot and Hive
@@ -153,7 +153,7 @@ public final class ScrCrossoverMyriarchUtils {
      */
     public static final @NotNull UnitType FLAME_TYPE = ScrUnits.TERRAN_FIREBAT;
     /**
-     * The native weapon the fire breath's weapon starts from: the Flame Thrower (an invisible projectile that appears at the attacker and
+     * The native weapon the fire breath's weapon starts from: the Flame Thrower (an invisible bullet that appears at the attacker and
      * splashes the enemies around it).
      */
     public static final @NotNull WeaponType BASE_WEAPON = ScrWeapons.FLAME_THROWER;
@@ -164,11 +164,11 @@ public final class ScrCrossoverMyriarchUtils {
     public static final int @NotNull [] IDLE_CLIP_CHANCES = {85, 5, 5, 5};
 
     /**
-     * The number of projectiles of one breath.
+     * The number of bullets of one breath.
      */
     public static final int BREATH_HITS = 3;
     /**
-     * The distances in front of the unit, in pixels, at which the breath's projectiles appear along the flame ({@code attkshiftproj}).
+     * The distances in front of the unit, in pixels, at which the breath's bullets appear along the flame ({@code attkshiftproj}).
      */
     public static final int @NotNull [] BREATH_DISTANCES = {32, 72, 112};
     /**
@@ -176,11 +176,11 @@ public final class ScrCrossoverMyriarchUtils {
      */
     public static final int WEAPON_RANGE = 96;
     /**
-     * The damage of one breath projectile.
+     * The damage of one breath bullet.
      */
     public static final int WEAPON_DAMAGE = 12;
     /**
-     * The damage each weapon upgrade adds to one breath projectile.
+     * The damage each weapon upgrade adds to one breath bullet.
      */
     public static final int WEAPON_DAMAGE_BONUS = 1;
     /**
@@ -188,7 +188,7 @@ public final class ScrCrossoverMyriarchUtils {
      */
     public static final int WEAPON_COOLDOWN = 30;
     /**
-     * The inner, medium and outer splash radii of a breath projectile, in pixels.
+     * The inner, medium and outer splash radii of a breath bullet, in pixels.
      */
     public static final int @NotNull [] WEAPON_SPLASH_RADII = {24, 32, 40};
 
@@ -214,7 +214,7 @@ public final class ScrCrossoverMyriarchUtils {
     private static final int OUTER_INDEX = 2;
 
     /**
-     * The walk moves the unit by its flingy entry, not by its script.
+     * The walk moves the unit by its flingy entry, not by its iscript.
      */
     private static final int FLINGY_WALK = 0;
     /**
@@ -222,7 +222,7 @@ public final class ScrCrossoverMyriarchUtils {
      */
     private static final int BREATH_OVERLAY_POSITION = 0;
     /**
-     * An instruction built here has no place in an installed script.
+     * An instruction built here has no place in an installed iscript.
      */
     private static final int NO_OFFSET = 0;
 
@@ -231,8 +231,8 @@ public final class ScrCrossoverMyriarchUtils {
      *
      * @param gameData the installed data, before its first game copy, after Unity-chan
      * @param files    the files of the crossover's jar ({@link ScrCrossoverUnitGraphics#createFiles})
-     * @return the SC:R id of the added unit type
-     * @throws IOException if the crossover's graphics or the installed scripts cannot be read
+     * @return the SC:R unit type id of the added unit type
+     * @throws IOException if the crossover's graphics or the installed iscripts cannot be read
      */
     public static int registerUnit(@NotNull GameData gameData, @NotNull ScrModFiles files) throws IOException {
         DatTable units = gameData.getUnits();
@@ -299,7 +299,7 @@ public final class ScrCrossoverMyriarchUtils {
     }
 
     /**
-     * Registers the fire breath's weapon: the Flame Thrower's projectile and behavior (an invisible projectile that appears at the attacker and
+     * Registers the fire breath's weapon: the Flame Thrower's bullet and behavior (an invisible bullet that appears at the attacker and
      * splashes the enemies around it) against ground and air units, with the giant's range, damage, cooldown and splash radii, normal damage and
      * the Guardian's weapon upgrades (the Zerg flyer attacks).
      *

@@ -15,7 +15,7 @@ import java.util.Map;
 /**
  * Reads and writes the overlay offsets of an art set ({@link ScrCrossoverArtSet#getOverlayOffsets()}): for every frame of the unit's frames,
  * in the order of its frame files (frame set times {@link ScrCrossoverArtFiles#DIRECTIONS} plus the direction), the offset of the overlay
- * image's root from the image position in SD pixels, x right and y down. The unit's script creates the overlay at it ({@code imgoluselo}); a
+ * image's root from the image position in SD pixels, x right and y down. The unit's iscript creates the overlay at it ({@code imgoluselo}); a
  * mirrored direction negates x, as for an installed overlay file.
  */
 public final class ScrCrossoverOverlayOffsets {

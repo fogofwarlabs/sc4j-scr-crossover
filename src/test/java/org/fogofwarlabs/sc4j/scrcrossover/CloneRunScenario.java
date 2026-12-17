@@ -14,15 +14,15 @@ import java.nio.file.Path;
 import java.util.List;
 
 /**
- * Runs test code inside the clone of SC:R Crossover: one class loader holds the crossover jar, the SC:R game test fixtures, the SC:R LAN tests
- * (their in-memory LAN scenario) and the crossover's test classes, and loads every class of them from there first; test code written against
- * the SC:R mod's API (such as {@link CloneGameScenario}) links to the clone's classes of the jar. The packages a mod class loader takes only
- * from its parent ({@link ModJarScenario#isShared}) and JUnit come from the test's class loader. Each run has its own class loader; two runs
- * share no static state of the clone.
+ * Runs test code inside the clone of SC:R Crossover. One class loader holds the crossover jar, the SC:R game test fixtures, the SC:R LAN test
+ * fixtures (their in-memory LAN scenario) and the crossover's test classes, and loads their classes from there first. Test code written against the
+ * SC:R mod's API (such as {@link CloneGameScenario}) therefore links to the clone's classes in the jar. The packages a mod class loader takes only
+ * from its parent ({@link ModJarScenario#isShared}) and JUnit come from the test's class loader. Each run has its own class loader, so two runs share
+ * no static state of the clone.
  */
 final class CloneRunScenario implements AutoCloseable {
     /**
-     * The packages that come from the test's class loader besides the protected ones: JUnit and its assertion failures.
+     * The packages that come from the test's class loader besides those of {@link ModJarScenario#isShared}: JUnit and its assertion failures.
      */
     private static final @NotNull List<@NotNull String> SHARED_PACKAGES = List.of("org.junit.", "org.opentest4j.", "org.apiguardian.");
 
@@ -114,7 +114,7 @@ final class CloneRunScenario implements AutoCloseable {
      *
      * @param className  the binary name of the test class
      * @param methodName the method name
-     * @param arguments  the arguments; each argument's class is the parameter type
+     * @param arguments  the arguments; each argument's class is the parameter type, {@link Path} for a path
      * @return the method's result
      * @throws Exception if the class or method cannot be found, or the method fails
      */

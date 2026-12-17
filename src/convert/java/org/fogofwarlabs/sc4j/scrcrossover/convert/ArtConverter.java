@@ -20,17 +20,17 @@ import java.util.*;
 /**
  * Converts the baked frames of the art sets of SC:R Crossover ({@link ScrCrossoverArtSet}) into the added units' graphics of its jar
  * ({@link ScrCrossoverArtFiles}) at build time. The input of a set is its folder {@code third-party/<name>}: {@code metadata.json}
- * ({@link BakedAnimation}) and per animation, direction and frame the PNG files of the color, the team color mask, the ground shadow and the
+ * ({@link BakedAnimation}) and per animation, direction and frame the PNG files of the colour, the team colour mask, the ground shadow and the
  * lighting layers, at the set's baked quality (in the folder {@code hd} or {@code hd2}). The output folder receives the set's files:
  * <ul>
- *     <li>the unit's frame files of the baked quality and of every lower HD quality with the layers {@code diffuse} (the color), {@code bright}
+ *     <li>the unit's frame files of the baked quality and of every lower HD quality with the layers {@code diffuse} (the colour), {@code bright}
  *     (the albedo), {@code teamcolor} (the mask), {@code emissive} (only when a baked frame has one), {@code normal}, {@code specular} and
- *     {@code ao_depth}; the team color area of {@code diffuse} and {@code bright} is turned light gray by its brightness
+ *     {@code ao_depth}; the team colour area of {@code diffuse} and {@code bright} is turned light gray by its brightness
  *     ({@link #TEAM_GRAY_GAIN}); {@code normal} holds the normal's x in red and its y in alpha, {@code ao_depth} the AO in green and the depth
  *     in alpha, and the other channels of both are zero;</li>
  *     <li>the shadow's frame files of the same qualities, black with the baked shadow's alpha times {@link #SHADOW_STRENGTH_GAIN}, the ground
  *     point at the shadow image's position ({@link ScrCrossoverArtSet#getShadowOffset()} below the unit's);</li>
- *     <li>the SD frames in true color and their masks, the baked frames scaled down to one pixel per SD pixel, for the palette quantization when
+ *     <li>the SD frames in true colour and their masks, the baked frames scaled down to one pixel per SD pixel, for the palette quantization when
  *     the mod loads;</li>
  *     <li>the animations ({@link ScrCrossoverAnimation}): the frame sets of each animation in the metadata's order, its play order, each frame's
  *     duration in game frames of {@value #GAME_FRAME_MILLISECONDS} milliseconds (the fastest game speed), and its action frames;</li>
@@ -47,7 +47,7 @@ import java.util.*;
  */
 public final class ArtConverter {
     /**
-     * The gain of the brightness of a team color pixel: the light gray that replaces its baked color.
+     * The gain of the brightness of a team colour pixel: the light gray that replaces its baked colour.
      */
     public static final double TEAM_GRAY_GAIN = 1.4;
     /**
@@ -93,7 +93,7 @@ public final class ArtConverter {
      */
     private static final @NotNull List<@NotNull String> MAIN_LAYERS = List.of(DIFFUSE, BRIGHT, TEAM_COLOR, EMISSIVE, NORMAL, SPECULAR, AO_DEPTH);
     /**
-     * The layers whose alpha is coverage: they are scaled down weighted by alpha and compressed with the color range of their visible pixels.
+     * The layers whose alpha is coverage: they are scaled down weighted by alpha and compressed with the colour range of their visible pixels.
      */
     private static final @NotNull List<@NotNull String> COVERAGE_LAYERS = List.of(DIFFUSE, BRIGHT, EMISSIVE);
 
@@ -154,7 +154,8 @@ public final class ArtConverter {
      * Converts every art set.
      *
      * @param arguments the folder of the art sets and the output folder
-     * @throws IOException if a file cannot be read or written, or the baked frames do not match their metadata
+     * @throws IOException              if a file cannot be read or written, or the baked frames do not match their metadata
+     * @throws IllegalArgumentException if there are not two arguments
      */
     public static void main(@NotNull String @NotNull [] arguments) throws IOException {
         if (arguments.length != ARGUMENT_COUNT) {
@@ -214,7 +215,7 @@ public final class ArtConverter {
     }
 
     /**
-     * Turns the team color area light gray: each pixel moves towards the gray of its brightness times {@link #TEAM_GRAY_GAIN} by its mask value.
+     * Turns the team colour area light gray: each pixel moves towards the gray of its brightness times {@link #TEAM_GRAY_GAIN} by its mask value.
      */
     private static void tintTeamArea(@NotNull RgbaImage image, @NotNull RgbaImage mask) {
         for (int y = 0; y < image.getHeight(); y++) {
@@ -279,7 +280,8 @@ public final class ArtConverter {
     }
 
     /**
-     * Places frames of a size in rows of an atlas of a width: the position of each frame, then the atlas height in the last element.
+     * Places the frames, scaled down by a factor, in rows of an atlas of a width: the position of each frame, then the atlas width and its height
+     * rounded up to whole blocks in the last element.
      */
     private static @NotNull List<int @NotNull []> packAtlas(@NotNull List<@NotNull CanvasFrame> frames, @NotNull String layer,
                                                             int factor, int atlasWidth) {
