@@ -226,6 +226,13 @@ tasks.named('processModResources') {
     dependsOn cloneScrMod
 }
 
+// The Javadoc of the source set "mod" covers the mod's own packages, not the clone of the SC:R mod, whose Javadoc the SC:R build makes.
+tasks.withType(Javadoc).configureEach { task ->
+    if (task.name == sourceSets.mod.javadocTaskName) {
+        task.include 'org/fogofwarlabs/sc4j/scrcrossover/**'
+    }
+}
+
 // The mod jar scr-crossover.jar: the clone's classes and resources (sc4j-mod.json of the overlay and meta/ of the scr-client folder), the added
 // units' converted graphics and the NOTICE and license files of every art set (third-party/<set>/); the baked frames themselves stay out.
 def modJar = tasks.named('jar') {

@@ -80,8 +80,7 @@ public final class CloneLanMorphScenario {
         ChkFile scenario = ChkFile.parseTolerant(mapData);
         RoomGameOptions options = RoomGameOptions.MELEE;
         InMemoryLanScenario network = new InMemoryLanScenario(PLAYERS);
-        LanLobby.Setup setup = LanLobby.Setup.create(scenario, options, "host", CloneMorphScenario.MAP_NAME, mapFile.length,
-                                                     LanMapTransfer.calculateChecksum(mapFile, mapFile.length));
+        LanLobby.Setup setup = LanLobby.Setup.create(scenario, options, "host");
         LanLobby[] lobbies = network.lobbies;
 
         network.latency = LATENCY;

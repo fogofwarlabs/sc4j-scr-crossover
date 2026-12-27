@@ -69,7 +69,6 @@ final class ScrCrossoverLanJoinTest {
     private static final int MAP_SIZE = 128;
     private static final int FORCE_FLAGS_SIZE = 8;
     private static final @NotNull String TEMPLATE_BYTES = "060606000000000000000000";
-    private static final @NotNull String MAP_FILE_NAME = "melee.scm";
 
     private static final int CLOCK_BASE = 10_000_000;
     private static final long NANOSECONDS_PER_MILLISECOND = 1_000_000L;
@@ -231,8 +230,7 @@ final class ScrCrossoverLanJoinTest {
                                       template, template, template,
                                       new byte[LobbyTable.RECORDS], new byte[FORCE_FLAGS_SIZE],
                                       new byte[0],
-                                      records,
-                                      MAP_FILE_NAME, 1, 1);
+                                      records);
         }
 
         @Override
