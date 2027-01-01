@@ -2,7 +2,7 @@ package org.fogofwarlabs.sc4j.scrcrossover;
 
 import org.fogofwarlabs.sc4j.base.log.RollingLogFile;
 import org.fogofwarlabs.sc4j.install.InstallLayout;
-import org.fogofwarlabs.sc4j.install.ModFiles;
+import org.fogofwarlabs.sc4j.install.ModLayout;
 import org.fogofwarlabs.sc4j.install.records.InstallationRecords;
 import org.fogofwarlabs.sc4j.install.test.FakeInstallationRecords;
 import org.fogofwarlabs.sc4j.manifest.ManifestException;
@@ -76,13 +76,13 @@ final class ScrCrossoverInstallTest {
         SettingDefinition<?> folder = manifest.getSettings().findDefinition(ScrMod.GAME_FOLDER_SETTING);
 
         Assertions.assertNotNull(folder, () -> manifest.getId() + " has no setting " + ScrMod.GAME_FOLDER_SETTING);
-        Assertions.assertEquals(SHARED_GAME_FOLDER, folder.getSharedName(), manifest::getId);
+        Assertions.assertEquals(SHARED_GAME_FOLDER, folder.findSharedName(), manifest::getId);
 
         return manifest;
     }
 
     private static @NotNull SettingValueStore createStore(@NotNull InstallLayout install, @NotNull ModManifest manifest) {
-        return new SettingValueStore(manifest.getSettings(), new SettingValuesFile(install.getModFiles(manifest.getId()).getSettingsFile()),
+        return new SettingValueStore(manifest.getSettings(), new SettingValuesFile(install.getModLayout(manifest.getId()).getSettingsFile()),
                                      new SettingValuesFile(install.getSharedSettingsFile()));
     }
 
@@ -112,8 +112,8 @@ final class ScrCrossoverInstallTest {
      */
     private static void assertRuntimeUses(@NotNull InstallLayout install, @NotNull String modId, @NotNull Path jar, @NotNull Path folder) throws IOException {
         RuntimeExitCode exitCode = RuntimeSession.run(new String[]{"--install", install.getRoot().toString(), "--mod", jar.toString(),
-                                                                   "--task", MISSING_TASK});
-        ModFiles files = install.getModFiles(modId);
+                                                                   "--allow", "read-folder=" + folder, "--task", MISSING_TASK});
+        ModLayout files = install.getModLayout(modId);
         String log = Files.readString(files.getLogDirectory().resolve(RollingLogFile.FILE_NAME), StandardCharsets.UTF_8);
 
         Assertions.assertEquals(RuntimeExitCode.MOD_FAILURE, exitCode, log);
@@ -169,8 +169,8 @@ final class ScrCrossoverInstallTest {
         crossoverStore.write(crossoverValues);
 
         Assertions.assertEquals(Map.of(SHARED_GAME_FOLDER, moved.toString()), readSharedValues(install));
-        Assertions.assertEquals(Map.of(LOCALE_KEY, ENGLISH_LOCALE), new SettingValuesFile(install.getModFiles(SCR_ID).getSettingsFile()).read());
-        Assertions.assertEquals(Map.of(LOCALE_KEY, KOREAN_LOCALE), new SettingValuesFile(install.getModFiles(CROSSOVER_ID).getSettingsFile()).read());
+        Assertions.assertEquals(Map.of(LOCALE_KEY, ENGLISH_LOCALE), new SettingValuesFile(install.getModLayout(SCR_ID).getSettingsFile()).read());
+        Assertions.assertEquals(Map.of(LOCALE_KEY, KOREAN_LOCALE), new SettingValuesFile(install.getModLayout(CROSSOVER_ID).getSettingsFile()).read());
 
         // A saved folder wins over the records.
         assertReady(scrManifest, scrStore.resolve(records), moved);

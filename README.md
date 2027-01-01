@@ -24,6 +24,7 @@ It reads the game data from the user's own StarCraft: Remastered installation. I
 1. Download `scr-crossover.jar` from [Releases](https://github.com/fogofwarlabs/sc4j-scr-crossover/releases); `scr-crossover.jar.sha256` holds its SHA-256.
 2. Put the jar into `mods/` of your SC4J install.
 3. Start the launcher, choose "SC:R Crossover" and set the StarCraft: Remastered folder if the launcher did not find it.
+4. Allow the mod to read that folder when it asks. A permission given to the SC:R mod does not count for this one.
 
 ## Build from source
 

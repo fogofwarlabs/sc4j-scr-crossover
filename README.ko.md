@@ -24,6 +24,7 @@ SC:R Crossover는 [SC:R 모드](https://github.com/fogofwarlabs/sc4j-scr)를 별
 1. [Releases](https://github.com/fogofwarlabs/sc4j-scr-crossover/releases)에서 `scr-crossover.jar`를 받습니다. `scr-crossover.jar.sha256`에 그 SHA-256이 있습니다.
 2. jar를 SC4J 설치본의 `mods/`에 넣습니다.
 3. 런처를 시작하고 "SC:R Crossover"를 고릅니다. 런처가 스타크래프트: 리마스터 폴더를 찾지 못했으면 설정합니다.
+4. 모드가 그 폴더를 읽어도 되는지 물으면 허용합니다. SC:R 모드에 준 권한은 이 모드에 통하지 않습니다.
 
 ## 소스에서 빌드
 

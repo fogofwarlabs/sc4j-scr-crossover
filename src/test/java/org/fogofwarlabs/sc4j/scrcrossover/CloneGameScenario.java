@@ -1,5 +1,6 @@
 package org.fogofwarlabs.sc4j.scrcrossover;
 
+import org.fogofwarlabs.sc4j.base.file.LocalFolder;
 import org.fogofwarlabs.sc4j.scr.content.*;
 import org.fogofwarlabs.sc4j.scr.core.test.TestWorkUtils;
 import org.fogofwarlabs.sc4j.scr.data.format.casc.AssetResolver;
@@ -166,7 +167,7 @@ public final class CloneGameScenario {
      * @throws IOException if the installation or the crossover's graphics cannot be read
      */
     public static void checkRegistration(@NotNull Path installation) throws IOException {
-        try (GameData gameData = GameData.loadFrom(installation, TestWorkUtils.getCompute())) {
+        try (GameData gameData = GameData.loadFrom(LocalFolder.of(installation), TestWorkUtils.getCompute())) {
             ScrAddedUnitTypes types = gameData.getAddedUnitTypes();
             DatTable units = gameData.getUnits();
 
@@ -326,7 +327,7 @@ public final class CloneGameScenario {
      * @throws IOException if the installation or the replay cannot be read, written or played
      */
     public static long @NotNull [] playTrainingReplay(@NotNull Path installation) throws IOException {
-        try (GameData gameData = GameData.loadFrom(installation, TestWorkUtils.getCompute())) {
+        try (GameData gameData = GameData.loadFrom(LocalFolder.of(installation), TestWorkUtils.getCompute())) {
             int unitType = ScrAddedUnitTypes.FIRST_ID;
             ReplayFile original = ReplayFile.parse(Files.readAllBytes(GameTestResources.getPath(GameTestResources.REPLAY_TERRAN_VS_COMPUTER)));
             List<ReplayRuntime> runtimes = new ArrayList<>();
@@ -426,7 +427,7 @@ public final class CloneGameScenario {
      * @throws IOException if the installation cannot be read or the game fails
      */
     public static void fight(@NotNull Path installation) throws IOException {
-        try (GameData gameData = GameData.loadFrom(installation, TestWorkUtils.getCompute())) {
+        try (GameData gameData = GameData.loadFrom(LocalFolder.of(installation), TestWorkUtils.getCompute())) {
             int unitType = ScrAddedUnitTypes.FIRST_ID;
             ReplayRuntime runtime = RunningGameScenario.start(gameData);
             Game game = runtime.getGame();
@@ -483,7 +484,7 @@ public final class CloneGameScenario {
      * @throws IOException if the installation cannot be read or the game fails
      */
     public static void command(@NotNull Path installation) throws IOException {
-        try (GameData gameData = GameData.loadFrom(installation, TestWorkUtils.getCompute())) {
+        try (GameData gameData = GameData.loadFrom(LocalFolder.of(installation), TestWorkUtils.getCompute())) {
             ReplayRuntime runtime = RunningGameScenario.start(gameData);
             Game game = runtime.getGame();
             Unit commandCenter = AddedGraphicsScenario.findUnit(game, RunningGameScenario.HUMAN, ScrUnitIds.TERRAN_COMMAND_CENTER);
@@ -563,7 +564,7 @@ public final class CloneGameScenario {
      * @throws IOException if the installation cannot be read or the game fails
      */
     public static long @NotNull [] playComputerGame(@NotNull Path installation) throws IOException {
-        try (GameData gameData = GameData.loadFrom(installation, TestWorkUtils.getCompute())) {
+        try (GameData gameData = GameData.loadFrom(LocalFolder.of(installation), TestWorkUtils.getCompute())) {
             int unitType = ScrAddedUnitTypes.FIRST_ID;
             ReplayRuntime runtime = RunningGameScenario.start(gameData);
             Game game = runtime.getGame();
@@ -627,7 +628,7 @@ public final class CloneGameScenario {
      * @throws IOException if the installation cannot be read or the game fails
      */
     public static long @NotNull [] playLongComputerGame(@NotNull Path installation) throws IOException {
-        try (GameData gameData = GameData.loadFrom(installation, TestWorkUtils.getCompute())) {
+        try (GameData gameData = GameData.loadFrom(LocalFolder.of(installation), TestWorkUtils.getCompute())) {
             int unitType = ScrAddedUnitTypes.FIRST_ID;
             ReplayRuntime runtime = RunningGameScenario.startLiveGame(gameData);
             Game game = runtime.getGame();

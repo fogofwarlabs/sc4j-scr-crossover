@@ -51,8 +51,9 @@ final class ScrCrossoverModTest {
         Files.copy(jar, installed);
 
         RuntimeExitCode exitCode = RuntimeSession.run(new String[]{"--install", install.getRoot().toString(), "--mod", installed.toString(),
+                                                                   "--allow", "read-folder=" + ExternalInput.INSTALLATION.getPath(),
                                                                    "--task", MISSING_TASK});
-        String log = Files.readString(install.getModFiles(modId).getLogDirectory().resolve(RollingLogFile.FILE_NAME), StandardCharsets.UTF_8);
+        String log = Files.readString(install.getModLayout(modId).getLogDirectory().resolve(RollingLogFile.FILE_NAME), StandardCharsets.UTF_8);
 
         Assertions.assertEquals(RuntimeExitCode.MOD_FAILURE, exitCode, log);
         Assertions.assertTrue(log.contains("has no task " + MISSING_TASK), log);
@@ -85,6 +86,6 @@ final class ScrCrossoverModTest {
         Assertions.assertTrue(crossoverLog.contains("IDENTITY: " + crossover.describe()), crossoverLog);
         Assertions.assertTrue(scrLog.contains("IDENTITY: " + scr.describe()), scrLog);
         Assertions.assertNotEquals(scr.describe(), crossover.describe());
-        Assertions.assertTrue(Files.isDirectory(install.getModFiles(CROSSOVER_ID).getStorageDirectory()));
+        Assertions.assertTrue(Files.isDirectory(install.getModLayout(CROSSOVER_ID).getStorageDirectory()));
     }
 }

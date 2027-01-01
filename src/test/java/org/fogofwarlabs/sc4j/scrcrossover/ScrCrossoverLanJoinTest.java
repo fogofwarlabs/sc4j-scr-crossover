@@ -2,6 +2,8 @@ package org.fogofwarlabs.sc4j.scrcrossover;
 
 import org.fogofwarlabs.sc4j.base.exception.Exceptions;
 import org.fogofwarlabs.sc4j.engine.net.lobby.LobbyState;
+import org.fogofwarlabs.sc4j.net.NetworkAddress;
+import org.fogofwarlabs.sc4j.net.udp.EndpointSettings;
 import org.fogofwarlabs.sc4j.net.udp.UdpDatagramEndpoint;
 import org.fogofwarlabs.sc4j.scr.content.ScrRaceIds;
 import org.fogofwarlabs.sc4j.scr.game.player.PlayerTable;
@@ -18,8 +20,6 @@ import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.lang.reflect.Array;
-import java.net.InetAddress;
-import java.net.InetSocketAddress;
 import java.nio.file.Path;
 import java.util.HexFormat;
 import java.util.function.BiConsumer;
@@ -43,7 +43,7 @@ final class ScrCrossoverLanJoinTest {
 
     private static final @NotNull String JOIN_VERSION_FIELD = "JOIN_VERSION";
     /**
-     * The join version of the crossover's overlay of {@code lan-lobby.properties}.
+     * The join version that the crossover's network extension gives.
      */
     private static final int CROSSOVER_JOIN_VERSION = 0xD005;
     private static final @NotNull String JOINED_STATE = "JOINED";
@@ -115,7 +115,7 @@ final class ScrCrossoverLanJoinTest {
             this.mod   = new ModJarScenario(modId, jar);
             this.clock = () -> CLOCK_BASE + (int) ((System.nanoTime() - start) / NANOSECONDS_PER_MILLISECOND);
 
-            this.endpoint = UdpDatagramEndpoint.open(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0));
+            this.endpoint = UdpDatagramEndpoint.open(new EndpointSettings.Builder(NetworkAddress.ofLoopback(NetworkAddress.ANY_PORT)).build());
             this.socket   = ModJarScenario.require(this.mod.callStatic(GAME_PROXY_SOCKET, "open",
                                                                        this.endpoint, this.endpoint.getLocalAddress().getPort()));
             this.session  = this.mod.construct(PROVIDER_SESSION, this.socket, this.clock);
@@ -181,7 +181,7 @@ final class ScrCrossoverLanJoinTest {
          * the lobby.
          */
         private void update() throws ReflectiveOperationException {
-            this.mod.invoke(this.socket, "poll", (BiConsumer<InetSocketAddress, byte[]>) (source, packet) -> {
+            this.mod.invoke(this.socket, "poll", (BiConsumer<NetworkAddress, byte[]>) (source, packet) -> {
                 try {
                     this.mod.invoke(this.session, "receive", source, packet);
                 } catch (ReflectiveOperationException exception) {

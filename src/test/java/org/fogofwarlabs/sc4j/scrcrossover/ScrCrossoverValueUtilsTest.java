@@ -1,5 +1,6 @@
 package org.fogofwarlabs.sc4j.scrcrossover;
 
+import org.fogofwarlabs.sc4j.base.file.LocalFolder;
 import org.fogofwarlabs.sc4j.scr.content.ScrUnitIds;
 import org.fogofwarlabs.sc4j.scr.content.ScrWeaponIds;
 import org.fogofwarlabs.sc4j.scr.core.test.ExternalInput;
@@ -65,7 +66,7 @@ final class ScrCrossoverValueUtilsTest {
      * Loads the installation with one mod's classes, creates the replay's game with the mod's replay runtime and reads the compared columns.
      */
     private static @NotNull ModTables readTables(@NotNull String modId, @NotNull Path jar, byte @NotNull [] replayData) throws ReflectiveOperationException, IOException {
-        Path installation = ExternalInput.INSTALLATION.getPath();
+        LocalFolder installation = LocalFolder.of(ExternalInput.INSTALLATION.getPath());
 
         try (ModJarScenario mod = new ModJarScenario(modId, jar)) {
             Object gameData = ModJarScenario.require(mod.callStatic(GAME_DATA, "loadFrom", installation, TestWorkUtils.getCompute()));

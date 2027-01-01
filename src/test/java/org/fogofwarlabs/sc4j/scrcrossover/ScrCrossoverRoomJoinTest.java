@@ -50,7 +50,7 @@ final class ScrCrossoverRoomJoinTest {
     private static @NotNull BeaconLinkClient openClient(@NotNull ClientScenario link, @NotNull PeerSocket node, @NotNull ModIdentity identity) throws IOException {
         BeaconLinkClient client = link.openClient(ParticipantIdentity.of(identity), List.of(ClientScenario.listed(node)));
 
-        link.await(() -> client.getObservedAddress() != null, "the client registers");
+        link.await(() -> client.findObservedAddress() != null, "the client registers");
 
         return client;
     }
@@ -83,8 +83,8 @@ final class ScrCrossoverRoomJoinTest {
             link.advanceUntil(() -> channel.getState() != ChannelState.CONNECTING, CONNECT_MILLISECONDS, STEP_MILLISECONDS,
                               "the clone's join settles");
 
-            Assertions.assertEquals(ChannelFailure.JOIN_REFUSED, channel.getFailure());
-            Assertions.assertEquals(JoinRefusal.MOD_ID, channel.getJoinRefusal());
+            Assertions.assertEquals(ChannelFailure.JOIN_REFUSED, channel.findFailure());
+            Assertions.assertEquals(JoinRefusal.MOD_ID, channel.findJoinRefusal());
             Assertions.assertNull(host.getConnectedGame());
         }
     }

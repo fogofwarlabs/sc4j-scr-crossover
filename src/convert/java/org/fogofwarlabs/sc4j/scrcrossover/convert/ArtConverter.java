@@ -5,6 +5,8 @@ import org.fogofwarlabs.sc4j.base.json.JsonReader;
 import org.fogofwarlabs.sc4j.scr.data.format.casc.AssetResolver;
 import org.fogofwarlabs.sc4j.scr.data.format.image.ImageFileWriterUtils;
 import org.fogofwarlabs.sc4j.scr.data.resource.ScrModPortrait;
+import org.fogofwarlabs.sc4j.scr.data.resource.importer.AnimTextureUtils;
+import org.fogofwarlabs.sc4j.scr.data.resource.importer.ScrFrameProperties;
 import org.fogofwarlabs.sc4j.scrcrossover.ScrCrossoverAnimation;
 import org.fogofwarlabs.sc4j.scrcrossover.ScrCrossoverArtFiles;
 import org.fogofwarlabs.sc4j.scrcrossover.ScrCrossoverArtSet;
@@ -41,7 +43,7 @@ import java.util.*;
  * An overlay image's set ({@link ScrCrossoverArtSet#isUnit()} {@code false}) has no shadow and no interface art.
  * Frame {@code n} of the files is direction {@code n % 17} of frame set {@code n / 17}. Every baked frame is cut to the box of its visible
  * pixels, widened to whole compressed blocks of the HD2 texture (no block of a written texture holds two frames), and placed by its offset in
- * the set's canvas ({@link ImageFileWriterUtils#ANIM_FRAME_CANVAS_PLACED}). The output depends on the input files only.
+ * the set's canvas ({@link ScrFrameProperties#CANVAS_PLACED}). The output depends on the input files only.
  * <p>
  * Arguments: the folder of the art sets ({@code third-party}) and the output folder; every art set is converted.
  */
@@ -340,13 +342,13 @@ public final class ArtConverter {
         this.output = output;
 
         this.bakedScale         = set.getBakedQuality().getScale();
-        this.unitsPerBakedTexel = ImageFileWriterUtils.ANIM_UNIT_SCALE / this.bakedScale;
+        this.unitsPerBakedTexel = AnimTextureUtils.UNIT_SCALE / this.bakedScale;
         this.frameAlignment     = BLOCK_SIZE * this.bakedScale / HD2_SCALE;
 
-        this.canvasUnits        = set.getSdCanvasSize() * ImageFileWriterUtils.ANIM_UNIT_SCALE;
+        this.canvasUnits        = set.getSdCanvasSize() * AnimTextureUtils.UNIT_SCALE;
         this.groundXUnits       = this.canvasUnits / 2;
-        this.groundYUnits       = this.canvasUnits / 2 + set.getGroundOffset() * ImageFileWriterUtils.ANIM_UNIT_SCALE;
-        this.shadowGroundYUnits = this.groundYUnits - set.getShadowOffset() * ImageFileWriterUtils.ANIM_UNIT_SCALE;
+        this.groundYUnits       = this.canvasUnits / 2 + set.getGroundOffset() * AnimTextureUtils.UNIT_SCALE;
+        this.shadowGroundYUnits = this.groundYUnits - set.getShadowOffset() * AnimTextureUtils.UNIT_SCALE;
     }
 
     private void convert() throws IOException {
@@ -622,9 +624,9 @@ public final class ArtConverter {
      * its atlas position, canvas offset and size in frame units. The atlas is {@link #ATLAS_WIDTH} HD texels wide at the scale, and twice as wide
      * as often as its packed height exceeds {@link #MAXIMUM_ATLAS_SIZE}.
      */
-    private byte @NotNull [] encodeAnimation(@NotNull List<@NotNull CanvasFrame> frames, @NotNull List<@NotNull String> layerNames, int scale) {
+    private byte @NotNull [] encodeAnimation(@NotNull List<@NotNull CanvasFrame> frames, @NotNull List<@NotNull String> layerNames, int scale) throws IOException {
         int factor = this.bakedScale / scale;
-        int unitsPerTexel = ImageFileWriterUtils.ANIM_UNIT_SCALE / scale;
+        int unitsPerTexel = AnimTextureUtils.UNIT_SCALE / scale;
         int atlasWidth = ATLAS_WIDTH * scale / HD_SCALE;
         List<int[]> positions = packAtlas(frames, layerNames.getFirst(), factor, atlasWidth);
 
@@ -659,7 +661,7 @@ public final class ArtConverter {
             records.add(new int[]{positions.get(frame)[POSITION_X] * unitsPerTexel, positions.get(frame)[POSITION_Y] * unitsPerTexel,
                                   canvasFrame.canvasX, canvasFrame.canvasY,
                                   first.getWidth() / factor * unitsPerTexel, first.getHeight() / factor * unitsPerTexel,
-                                  ImageFileWriterUtils.ANIM_FRAME_CANVAS_PLACED});
+                                  ScrFrameProperties.CANVAS_PLACED});
         }
 
         return ImageFileWriterUtils.encodeAnim(scale, this.canvasUnits, this.canvasUnits, records, textures);

@@ -42,7 +42,7 @@ sourceSets {
         }
     }
     // The clone of the SC:R mod with the overlay: the sources and resources of every module folder under build/clone, and the crossover's own
-    // classes and resources (src/mod, package org.fogofwarlabs.sc4j.scrcrossover, and the service file that names its content extension).
+    // classes and resources (src/mod, package org.fogofwarlabs.sc4j.scrcrossover, and the service files that name its extensions).
     mod {
         java {
             srcDirs = [file('src/mod/java')] + scrModuleNames.collect { name -> cloneRoot.map { directory -> directory.dir(name + '/src/main/java') } }

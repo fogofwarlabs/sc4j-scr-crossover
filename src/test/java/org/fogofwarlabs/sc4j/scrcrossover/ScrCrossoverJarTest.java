@@ -4,6 +4,7 @@ import org.fogofwarlabs.sc4j.base.identity.SessionIdentityMismatch;
 import org.fogofwarlabs.sc4j.engine.mod.identity.ModContentDigestUtils;
 import org.fogofwarlabs.sc4j.engine.mod.identity.ModIdentity;
 import org.fogofwarlabs.sc4j.manifest.ManifestException;
+import org.fogofwarlabs.sc4j.manifest.ModJar;
 import org.fogofwarlabs.sc4j.manifest.ModManifest;
 import org.fogofwarlabs.sc4j.manifest.ModManifestReader;
 import org.fogofwarlabs.sc4j.manifest.settings.SettingDefinition;
@@ -23,9 +24,9 @@ import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 
 /**
- * Checks that the built jar of SC:R Crossover holds every entry of the SC:R mod jar and differs only in its own classes, art sets, content
- * extension service file, NOTICE and overlay files. Its manifest has its own id and name and keeps the SC:R mod's entry, engine and shared
- * game folder setting, and its mod identity differs from the SC:R mod's in the mod id.
+ * Checks that the built jar of SC:R Crossover holds every entry of the SC:R mod jar and differs only in its own classes, art sets, extension
+ * service files, NOTICE and overlay files. Its manifest has its own id and name and keeps the SC:R mod's entry, engine and shared game folder
+ * setting, and its mod identity differs from the SC:R mod's in the mod id.
  */
 final class ScrCrossoverJarTest {
     private static final @NotNull String MOD_ID = "scr-crossover";
@@ -38,8 +39,15 @@ final class ScrCrossoverJarTest {
 
     private static final @NotNull String CROSSOVER_PACKAGE_FOLDER = "org/fogofwarlabs/sc4j/scrcrossover/";
     private static final @NotNull String ART_FOLDER = "third-party/";
-    private static final @NotNull String EXTENSION_SERVICE = "META-INF/services/org.fogofwarlabs.sc4j.scr.game.extension.ScrContentExtension";
-    private static final @NotNull String EXTENSION_CLASS = "org.fogofwarlabs.sc4j.scrcrossover.ScrCrossoverContentExtension";
+    /**
+     * The extension class that each extension service file names.
+     */
+    private static final @NotNull Map<@NotNull String, @NotNull String> EXTENSION_CLASSES = Map.of(
+            "META-INF/services/org.fogofwarlabs.sc4j.scr.game.extension.ScrContentExtension",
+            "org.fogofwarlabs.sc4j.scrcrossover.ScrCrossoverContentExtension",
+            "META-INF/services/org.fogofwarlabs.sc4j.scr.net.extension.ScrNetworkExtension",
+            "org.fogofwarlabs.sc4j.scrcrossover.ScrCrossoverNetworkExtension"
+    );
     private static final @NotNull String NOTICE_ENTRY = "META-INF/NOTICE";
 
     /**
@@ -47,8 +55,10 @@ final class ScrCrossoverJarTest {
      * mod's identity data.
      */
     static @NotNull ModIdentity createIdentity(@NotNull Path jar) throws IOException, ManifestException {
-        return ModIdentity.create(EngineVersion.CURRENT, ModManifestReader.read(jar).getManifest(), ModContentDigestUtils.compute(jar),
-                                  List.of(ScrMod.SUPPORTED_BUILD.getBytes(StandardCharsets.UTF_8)));
+        try (ModJar opened = ModJar.open(jar)) {
+            return ModIdentity.create(EngineVersion.CURRENT, ModManifestReader.read(opened).getManifest(), ModContentDigestUtils.compute(opened),
+                                      List.of(ScrMod.SUPPORTED_BUILD.getBytes(StandardCharsets.UTF_8)));
+        }
     }
 
     /**
@@ -115,11 +125,14 @@ final class ScrCrossoverJarTest {
         List<String> changed = new ArrayList<>();
 
         Assertions.assertTrue(crossover.keySet().containsAll(scr.keySet()), "the crossover jar holds every entry of the SC:R mod jar");
-        Assertions.assertEquals(EXTENSION_CLASS, new String(crossover.get(EXTENSION_SERVICE), StandardCharsets.UTF_8).strip());
+
+        for (Map.Entry<String, String> service : EXTENSION_CLASSES.entrySet()) {
+            Assertions.assertEquals(service.getValue(), new String(crossover.get(service.getKey()), StandardCharsets.UTF_8).strip());
+        }
 
         for (String name : crossover.keySet()) {
             Assertions.assertTrue(scr.containsKey(name) || name.startsWith(CROSSOVER_PACKAGE_FOLDER) || name.startsWith(ART_FOLDER) ||
-                                  name.equals(EXTENSION_SERVICE) || isOverlaid(overlaid, name),
+                                  EXTENSION_CLASSES.containsKey(name) || isOverlaid(overlaid, name),
                                   () -> "an entry beyond the SC:R mod: " + name);
         }
 
@@ -153,8 +166,8 @@ final class ScrCrossoverJarTest {
         Assertions.assertEquals(scr.getEngine(), crossover.getEngine());
         Assertions.assertNotNull(crossoverFolder);
         Assertions.assertNotNull(scrFolder);
-        Assertions.assertNotNull(scrFolder.getSharedName());
-        Assertions.assertEquals(scrFolder.getSharedName(), crossoverFolder.getSharedName());
+        Assertions.assertNotNull(scrFolder.findSharedName());
+        Assertions.assertEquals(scrFolder.findSharedName(), crossoverFolder.findSharedName());
         Assertions.assertNotNull(crossover.getSettings().findDefinition(ScrMod.LOCALE_SETTING));
     }
 

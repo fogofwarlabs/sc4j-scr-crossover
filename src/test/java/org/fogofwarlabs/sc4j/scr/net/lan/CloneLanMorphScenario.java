@@ -1,5 +1,7 @@
 package org.fogofwarlabs.sc4j.scr.net.lan;
 
+import org.fogofwarlabs.sc4j.base.file.LocalFile;
+import org.fogofwarlabs.sc4j.base.file.LocalFolder;
 import org.fogofwarlabs.sc4j.scr.content.ScrRaceIds;
 import org.fogofwarlabs.sc4j.scr.content.ScrUnitIds;
 import org.fogofwarlabs.sc4j.scr.core.test.TestWorkUtils;
@@ -120,7 +122,7 @@ public final class CloneLanMorphScenario {
             return true;
         });
 
-        try (GameData data = GameData.loadFrom(installation, TestWorkUtils.getCompute())) {
+        try (GameData data = GameData.loadFrom(LocalFolder.of(installation), TestWorkUtils.getCompute())) {
             CloneZergPlayer[] clients = new CloneZergPlayer[PLAYERS];
             int[] nextMorph = new int[PLAYERS];
             long[] commanded = {-1, -1};
@@ -141,7 +143,7 @@ public final class CloneLanMorphScenario {
                 ReplayRuntime runtime = ReplayRuntime.createLiveGame(live.getReplay(), scenario, data, live.getLocalPlayer(), true,
                                                                      VIEWPORT_WIDTH, VIEWPORT_HEIGHT, INSTRUCTION_LIMIT);
 
-                runtime.setSourceFile(GameSourceFile.create(mapPath, mapFile));
+                runtime.setSourceFile(GameSourceFile.create(LocalFile.of(mapPath), mapFile));
                 live.setSyncSource(runtime.getGame(), () -> 0);
                 runtime.start(0);
 
@@ -219,7 +221,7 @@ public final class CloneLanMorphScenario {
                 UnitAccounting accounting = client.getGame().getPlayerTable().requireUnitAccounting();
 
                 Assertions.assertEquals(FRAMES, client.getGame().getCurrentFrame());
-                Assertions.assertEquals(0, client.getLive().getSyncMismatches());
+                Assertions.assertEquals(0, client.getLive().getNetworkEvents().getDesyncCount());
 
                 for (CloneZergPlayer owner : clients) {
                     Assertions.assertEquals(1, accounting.getCompletedTypeCount(CloneMorphScenario.MYRIARCH_ID, owner.getPlayer()),

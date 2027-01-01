@@ -1,5 +1,7 @@
 package org.fogofwarlabs.sc4j.scrcrossover;
 
+import org.fogofwarlabs.sc4j.base.file.LocalFile;
+import org.fogofwarlabs.sc4j.base.file.LocalFolder;
 import org.fogofwarlabs.sc4j.scr.content.*;
 import org.fogofwarlabs.sc4j.scr.core.test.TestWorkUtils;
 import org.fogofwarlabs.sc4j.scr.data.format.chk.ChkFile;
@@ -146,7 +148,7 @@ public final class CloneMorphScenario {
      * @throws IOException if the installation cannot be read or the game fails
      */
     public static void morphHive(@NotNull Path installation) throws IOException {
-        try (GameData gameData = GameData.loadFrom(installation, TestWorkUtils.getCompute())) {
+        try (GameData gameData = GameData.loadFrom(LocalFolder.of(installation), TestWorkUtils.getCompute())) {
             ScrAddedUnitType type = gameData.getAddedUnitTypes().getTypes().get(1);
             ScrAddedUnitType.TrainButton button = type.getTrainButton();
 
@@ -237,7 +239,7 @@ public final class CloneMorphScenario {
      * @throws IOException if the installation cannot be read or the game fails
      */
     public static void flyAndFight(@NotNull Path installation) throws IOException {
-        try (GameData gameData = GameData.loadFrom(installation, TestWorkUtils.getCompute())) {
+        try (GameData gameData = GameData.loadFrom(LocalFolder.of(installation), TestWorkUtils.getCompute())) {
             CloneZergPlayer zerg = start(gameData, installation);
             ScrUnitTypeView units = zerg.getGame().requireGameData().getUnitTypes();
             ScrWeaponTypeView weapons = zerg.getGame().requireGameData().getWeaponTypes();
@@ -469,7 +471,7 @@ public final class CloneMorphScenario {
      * @throws IOException if the map cannot be read
      */
     public static byte @NotNull [] readMap(@NotNull Path installation) throws IOException {
-        return MpqArchive.open(installation.resolve(MAPS_FOLDER).resolve(MAP_NAME)).readFile(SCENARIO_FILE);
+        return MpqArchive.open(LocalFile.of(installation.resolve(MAPS_FOLDER).resolve(MAP_NAME))).readFile(SCENARIO_FILE);
     }
 
     /**

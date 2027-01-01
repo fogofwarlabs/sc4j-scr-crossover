@@ -54,7 +54,7 @@ build\clone\scr-client\src\main\resources\sc4j-mod.json:3:  "id": "scr-crossover
 
 Result: `build/libs/scr-crossover.jar`. `jar` runs `cloneScrMod` and `convertArt` first. `test` checks:
 
-- the jar against `scr.jar`: only overlay files, own classes, the service file and `third-party/` differ;
+- the jar against `scr.jar`: only overlay files, own classes, the service files and `third-party/` differ;
 - the overlay and its lock;
 - the art conversion;
 - LAN and Beacon.Link join refusals between the clone and the SC:R mod;
@@ -90,7 +90,7 @@ READY   scr                  scr.jar
 
 When the launcher does not find StarCraft: Remastered, both mods show `WARNING` with `value.required (gameFolder)` until the folder is set.
 
-Open the launcher (`..\sc4j\build\dev-install\launcher\bin\sc4j-launcher.bat` or `..\sc4j\gradlew.bat -p ..\sc4j runDevLauncher`), choose "SC:R Crossover", check the folder and text language, and start.
+Open the launcher (`..\sc4j\build\dev-install\launcher\bin\sc4j-launcher.bat` or `..\sc4j\gradlew.bat -p ..\sc4j runDevLauncher`), choose "SC:R Crossover", check the folder and text language, and start. The first start asks for the permission to read the folder; "Always allow" keeps the answer.
 
 ## 2. How-to
 
@@ -113,7 +113,7 @@ Goal: a repository `my-mod` that builds a clone with its own mod id.
 
 Result: `overlay.lock` and `overlay-base/` exist, and `.\gradlew.bat jar` builds `build/libs/<mod id>.jar`.
 
-Put your own classes into your own package (SC:R Crossover: `org.fogofwarlabs.sc4j.scrcrossover`). The clone keeps the SC:R package names (`org.fogofwarlabs.sc4j.scr...`); each mod runs in its own class loader.
+Put your own classes into your own package (SC:R Crossover: `org.fogofwarlabs.sc4j.scrcrossover`). The clone keeps the SC:R package names (`org.fogofwarlabs.sc4j.scr...`); each mod runs in its own class loader. Your classes may use only what is open to mods: files, sockets and permissions go through the engine ([mod author guide](https://github.com/fogofwarlabs/sc4j/blob/main/docs/mod-guide.md)).
 
 ### 2.2 Set the mod identity
 
@@ -135,13 +135,21 @@ Result: the launcher lists the jar under your id and name.
 
 Goal: LAN rooms of your clone and of the SC:R mod refuse each other's players.
 
-Replace the SC:R mod's `lan-lobby.properties` with an overlay file at `overlay/scr-net/src/main/resources/org/fogofwarlabs/sc4j/scr/net/lan/lan-lobby.properties`:
+1. Implement `ScrNetworkExtension` (package `org.fogofwarlabs.sc4j.scr.net.extension`) in `src/mod/java` and return the version from `findJoinVersion` (`ScrCrossoverNetworkExtension`):
+   ```java
+   public static final int JOIN_VERSION = 0xD005;
 
-```properties
-joinVersion=0xD005
-```
+   @Override
+   public @NotNull Integer findJoinVersion() {
+       return JOIN_VERSION;
+   }
+   ```
+2. Name the class in the service file `src/mod/resources/META-INF/services/org.fogofwarlabs.sc4j.scr.net.extension.ScrNetworkExtension`:
+   ```text
+   org.fogofwarlabs.sc4j.scrcrossover.ScrCrossoverNetworkExtension
+   ```
 
-- The SC:R mod uses `joinVersion=5`, as StarCraft: Remastered does. LAN games carry no mod id; a host refuses a join command with another lobby version (`LanLobby.JOIN_VERSION`, read from this file).
+- Without such an extension the clone uses the version `5`, as the SC:R mod and StarCraft: Remastered do. LAN games carry no mod id; a host refuses a join command with another lobby version (`LanLobby.JOIN_VERSION`).
 - Pick your own 16-bit number. Clones with the same number see each other's games.
 - Change it whenever the added units or their values change: replays and LAN games hold their ids and values.
 
@@ -324,7 +332,7 @@ Goal: the clone built on a newer SC:R mod.
    ```
 2. When the SC:R mod changed a file under an overlay file, the build stops:
    ```text
-   > The SC:R mod changed scr-net/src/main/resources/org/fogofwarlabs/sc4j/scr/net/lan/lan-lobby.properties after the overlay file was made from it: see :overlayDiff, merge the change into the overlay file by hand, then run :acceptOverlay.
+   > The SC:R mod changed scr-client/src/main/resources/sc4j-mod.json after the overlay file was made from it: see :overlayDiff, merge the change into the overlay file by hand, then run :acceptOverlay.
    ```
 3. Show the changes:
    ```powershell
@@ -366,18 +374,18 @@ A file under `overlay/<module>/src/main/...` replaces the cloned file of the sam
 
 Every overlay file stops your build when the SC:R mod changes the file under it ([2.10](#210-update-to-a-new-scr-mod-version)). Prefer, in this order:
 
-1. replacing a small resource the SC:R mod reads (the manifest, `lan-lobby.properties`);
+1. replacing a small resource the SC:R mod reads (the manifest);
 2. your own classes and resources in `src/mod`, called through the SC:R mod's extension points;
 3. replacing an SC:R mod source.
 
-SC:R Crossover replaces two resources and adds one content extension.
+SC:R Crossover replaces the manifest and adds a content extension and a network extension.
 
 ### 3.2 Identity
 
 The runtime computes a mod identity from the engine API version, the mod id and version, the jar content and the identity data the mod adds (the SC:R mod adds the StarCraft: Remastered build version). Only players with the same identity play together.
 
 - Beacon.Link: the clone lists no SC:R mod rooms; joining one is refused with "The host runs another mod."
-- LAN: refused through the join version in `lan-lobby.properties` ([2.3](#23-set-the-lan-join-version)).
+- LAN: refused through the join version of the network extension ([2.3](#23-set-the-lan-join-version)).
 - Replays and saved games stay in the clone's storage folder.
 
 Every change to the jar is a new identity: players need exactly the same jar.
@@ -441,7 +449,6 @@ SC:R Crossover's lock:
 
 ```text
 <SHA-256 of the SC:R mod's sc4j-mod.json>  scr-client/src/main/resources/sc4j-mod.json
-<SHA-256 of the SC:R mod's lan-lobby.properties>  scr-net/src/main/resources/org/fogofwarlabs/sc4j/scr/net/lan/lan-lobby.properties
 ```
 
 ### 4.5 Art sets
@@ -524,6 +531,7 @@ Interface art, per quality folder `sd`, `hd2`, `hd` (sides are multiples of 4):
 | Path | Contents |
 |---|---|
 | `userdata/shared-settings.json` | the StarCraft: Remastered folder setting `gameFolder`, which both mods share (`"shared": "starcraft-remastered"`) |
+| `userdata/permissions.json` | what the user always allows, per mod: the clone asks for itself |
 | `userdata/mods/scr-crossover/settings.json` | the clone's own pre-run settings, such as the text language |
 | `userdata/mods/scr-crossover/` | the clone's storage folder |
 | `userdata/logs/scr-crossover/` | the clone's logs |

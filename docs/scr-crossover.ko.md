@@ -90,7 +90,7 @@ READY   scr                  scr.jar
 
 런처가 스타크래프트: 리마스터를 찾지 못하면 폴더를 설정할 때까지 두 모드 모두 `value.required (gameFolder)`와 함께 `WARNING`입니다.
 
-런처를 열고(`..\sc4j\build\dev-install\launcher\bin\sc4j-launcher.bat` 또는 `..\sc4j\gradlew.bat -p ..\sc4j runDevLauncher`) "SC:R Crossover"를 골라 폴더와 텍스트 언어를 확인하고 시작합니다.
+런처를 열고(`..\sc4j\build\dev-install\launcher\bin\sc4j-launcher.bat` 또는 `..\sc4j\gradlew.bat -p ..\sc4j runDevLauncher`) "SC:R Crossover"를 골라 폴더와 텍스트 언어를 확인하고 시작합니다. 처음 시작할 때 그 폴더를 읽을 권한을 묻고, "항상 허용"을 고르면 대답이 유지됩니다.
 
 ## 2. 사례
 
@@ -113,7 +113,7 @@ READY   scr                  scr.jar
 
 결과: `overlay.lock`과 `overlay-base/`가 생기고, `.\gradlew.bat jar`가 `build/libs/<모드 id>.jar`를 빌드합니다.
 
-자기 클래스는 자기 패키지에 둡니다(SC:R Crossover: `org.fogofwarlabs.sc4j.scrcrossover`). 복제본은 SC:R 패키지 이름(`org.fogofwarlabs.sc4j.scr...`)을 유지하며, 모드마다 자체 클래스 로더에서 실행됩니다.
+자기 클래스는 자기 패키지에 둡니다(SC:R Crossover: `org.fogofwarlabs.sc4j.scrcrossover`). 복제본은 SC:R 패키지 이름(`org.fogofwarlabs.sc4j.scr...`)을 유지하며, 모드마다 자체 클래스 로더에서 실행됩니다. 자기 클래스는 모드에 열린 것만 쓸 수 있습니다: 파일, 소켓, 권한은 엔진을 거칩니다([모드 제작 가이드](https://github.com/fogofwarlabs/sc4j/blob/main/docs/mod-guide.ko.md)).
 
 ### 2.2 모드 정체성 정하기
 
@@ -135,13 +135,21 @@ READY   scr                  scr.jar
 
 목표: 복제 모드와 SC:R 모드의 LAN 방이 서로의 플레이어를 거부합니다.
 
-SC:R 모드의 `lan-lobby.properties`를 `overlay/scr-net/src/main/resources/org/fogofwarlabs/sc4j/scr/net/lan/lan-lobby.properties`의 오버레이 파일로 대신합니다.
+1. `src/mod/java`에 `ScrNetworkExtension`(`org.fogofwarlabs.sc4j.scr.net.extension` 패키지)을 구현하고 `findJoinVersion`에서 버전을 반환합니다(`ScrCrossoverNetworkExtension`).
+   ```java
+   public static final int JOIN_VERSION = 0xD005;
 
-```properties
-joinVersion=0xD005
-```
+   @Override
+   public @NotNull Integer findJoinVersion() {
+       return JOIN_VERSION;
+   }
+   ```
+2. 서비스 파일 `src/mod/resources/META-INF/services/org.fogofwarlabs.sc4j.scr.net.extension.ScrNetworkExtension`에 클래스를 적습니다.
+   ```text
+   org.fogofwarlabs.sc4j.scrcrossover.ScrCrossoverNetworkExtension
+   ```
 
-- SC:R 모드는 스타크래프트: 리마스터처럼 `joinVersion=5`를 씁니다. LAN 게임에는 모드 id가 없으며, 호스트는 다른 로비 버전의 참가 커맨드를 거부합니다(`LanLobby.JOIN_VERSION`, 이 파일에서 읽음).
+- 이런 확장이 없으면 복제 모드는 SC:R 모드와 스타크래프트: 리마스터처럼 버전 `5`를 씁니다. LAN 게임에는 모드 id가 없으며, 호스트는 다른 로비 버전의 참가 커맨드를 거부합니다(`LanLobby.JOIN_VERSION`).
 - 자신의 16비트 수를 고릅니다. 같은 수를 고른 복제 모드끼리는 서로의 게임을 봅니다.
 - 추가 유닛이나 그 값이 바뀔 때마다 바꿉니다. 리플레이와 LAN 게임에는 그 id와 값이 들어 있습니다.
 
@@ -324,7 +332,7 @@ Myriarch(`third-party/myriarch/`):
    ```
 2. SC:R 모드가 오버레이 파일 아래의 파일을 바꿨으면 빌드가 멈춥니다.
    ```text
-   > The SC:R mod changed scr-net/src/main/resources/org/fogofwarlabs/sc4j/scr/net/lan/lan-lobby.properties after the overlay file was made from it: see :overlayDiff, merge the change into the overlay file by hand, then run :acceptOverlay.
+   > The SC:R mod changed scr-client/src/main/resources/sc4j-mod.json after the overlay file was made from it: see :overlayDiff, merge the change into the overlay file by hand, then run :acceptOverlay.
    ```
 3. 변경을 봅니다.
    ```powershell
@@ -366,18 +374,18 @@ Myriarch(`third-party/myriarch/`):
 
 SC:R 모드가 오버레이 파일 아래의 파일을 바꿀 때마다 빌드가 멈춥니다([2.10](#210-새-scr-모드-버전으로-갱신)). 다음 순서로 고릅니다.
 
-1. SC:R 모드가 읽는 작은 리소스 대신하기(매니페스트, `lan-lobby.properties`).
+1. SC:R 모드가 읽는 작은 리소스 대신하기(매니페스트).
 2. SC:R 모드의 확장 지점으로 호출되는 `src/mod`의 자기 클래스와 리소스.
 3. SC:R 모드 소스 대신하기.
 
-SC:R Crossover는 리소스 둘을 대신하고 콘텐츠 확장 하나를 추가합니다.
+SC:R Crossover는 매니페스트를 대신하고 콘텐츠 확장과 네트워크 확장을 추가합니다.
 
 ### 3.2 정체성
 
 런타임은 엔진 API 버전, 모드 id와 버전, jar 내용, 모드가 더한 정체성 데이터(SC:R 모드는 스타크래프트: 리마스터 빌드 버전을 더함)로 모드 정체성을 계산합니다. 정체성이 같은 플레이어끼리만 함께 플레이합니다.
 
 - Beacon.Link: 복제 모드는 SC:R 모드의 방을 보여 주지 않으며, 참가하면 "The host runs another mod."로 거부됩니다.
-- LAN: `lan-lobby.properties`의 참가 버전으로 거부됩니다([2.3](#23-lan-참가-버전-정하기)).
+- LAN: 네트워크 확장의 참가 버전으로 거부됩니다([2.3](#23-lan-참가-버전-정하기)).
 - 리플레이와 저장된 게임은 복제 모드의 저장 폴더에 남습니다.
 
 jar를 바꿀 때마다 정체성이 새로 생깁니다. 함께 플레이하려면 정확히 같은 jar가 필요합니다.
@@ -441,7 +449,6 @@ SC:R Crossover의 잠금:
 
 ```text
 <SHA-256 of the SC:R mod's sc4j-mod.json>  scr-client/src/main/resources/sc4j-mod.json
-<SHA-256 of the SC:R mod's lan-lobby.properties>  scr-net/src/main/resources/org/fogofwarlabs/sc4j/scr/net/lan/lan-lobby.properties
 ```
 
 ### 4.5 그림 세트
@@ -524,6 +531,7 @@ SC:R Crossover의 잠금:
 | 경로 | 내용 |
 |---|---|
 | `userdata/shared-settings.json` | 두 모드가 함께 쓰는 스타크래프트: 리마스터 폴더 설정 `gameFolder`(`"shared": "starcraft-remastered"`) |
+| `userdata/permissions.json` | 사용자가 항상 허용한 것. 모드마다 따로이며, 복제 모드는 따로 묻습니다 |
 | `userdata/mods/scr-crossover/settings.json` | 텍스트 언어 같은 복제 모드 자체의 실행 전 설정 |
 | `userdata/mods/scr-crossover/` | 복제 모드의 저장 폴더 |
 | `userdata/logs/scr-crossover/` | 복제 모드의 로그 |
