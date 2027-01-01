@@ -19,7 +19,6 @@ concurrency:
 jobs:
   test:
     name: test
-    # The client module ships FFmpeg natives for windows-x86_64 only.
     runs-on: windows-latest
     timeout-minutes: 120
     defaults:
@@ -47,7 +46,7 @@ jobs:
           cache-provider: basic
 
       - name: Test
-        run: ./gradlew test -Psc4j.render.smoke=false
+        run: ./gradlew test
 
       - name: Upload the reports
         if: failure()

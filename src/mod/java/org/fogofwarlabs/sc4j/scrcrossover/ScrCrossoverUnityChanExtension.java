@@ -6,7 +6,7 @@ import org.fogofwarlabs.sc4j.scr.content.ScrAddedUnitType;
 import org.fogofwarlabs.sc4j.scr.content.ScrUnits;
 import org.fogofwarlabs.sc4j.scr.data.format.dat.DatTable;
 import org.fogofwarlabs.sc4j.scr.data.format.dat.UnitsDat;
-import org.fogofwarlabs.sc4j.scr.data.resource.ScrModFiles;
+import org.fogofwarlabs.sc4j.scr.game.extension.ScrContentExtension;
 import org.fogofwarlabs.sc4j.scr.game.state.GameData;
 import org.jetbrains.annotations.NotNull;
 
@@ -14,7 +14,7 @@ import java.io.IOException;
 import java.util.List;
 
 /**
- * Registers the added Terran unit of SC:R Crossover, the {@value #NAME}: a unit type after the native ones that starts from the Terran
+ * Adds the Terran unit of SC:R Crossover, the {@value #NAME}: a unit type after the native ones that starts from the Terran
  * Marine's values, with its own name, cost, build time, hit points and size, its own graphics from the baked Unity-chan frames
  * ({@link #ART_SET}, {@link ScrCrossoverUnitGraphics}: flingy entry, sprite, image, shadow image and iscript) and interface art (portrait,
  * command icon and wireframe), and these parts of the installation by reference: the Terran Ghost's weapons and the sound of their shot, the
@@ -22,9 +22,10 @@ import java.util.List;
  * trains it with a button at position {@value #TRAIN_BUTTON_POSITION}. Its size on the map is the Terran Goliath's ({@link #SIZE_TYPE}). The
  * computer players do not build it; they fight it, and use it when they own one, as a unit of its base type, the Marine.
  * <p>
- * {@link ScrCrossoverContentExtension} calls it once for the installed data ({@link GameData#load}), before the first game is made from it.
+ * Replays and commands hold the unit type id {@code 233}, the first added one: the extension comes before the other extensions that add a unit
+ * type.
  */
-public final class ScrCrossoverUnitUtils {
+public final class ScrCrossoverUnityChanExtension implements ScrContentExtension {
     /**
      * The unit's name.
      */
@@ -32,7 +33,7 @@ public final class ScrCrossoverUnitUtils {
     /**
      * The content id of the unit type, also the id of its image, sprite and flingy entries.
      */
-    public static final @NotNull ContentId ID = ContentId.of(ScrCrossoverContentExtension.NAMESPACE, "unity-chan");
+    public static final @NotNull ContentId ID = ContentId.parse("scr-crossover:unity-chan");
 
     /**
      * The unit's hit points.
@@ -100,26 +101,33 @@ public final class ScrCrossoverUnitUtils {
     private static final int WALK_STEP = 4;
 
     /**
-     * Registers the unit and its graphics into the installed data.
-     *
-     * @param gameData the installed data, before its first game copy
-     * @param files    the files of the crossover's jar ({@link ScrCrossoverUnitGraphics#createFiles})
-     * @return the SC:R unit type id of the added unit type
-     * @throws IOException if the crossover's graphics or the installed iscripts cannot be read
+     * Creates a {@link ScrCrossoverUnityChanExtension} instance.
      */
-    public static int registerUnit(@NotNull GameData gameData, @NotNull ScrModFiles files) throws IOException {
-        DatTable units = gameData.getUnits();
+    public ScrCrossoverUnityChanExtension() {
+    }
+
+    /**
+     * Extends the installed data right after it is loaded, before any game is made from it: unit types, graphics and interface art added
+     * through {@link GameData#getAddedUnitTypes()} and {@link GameData#getAddedGraphics()} belong here, so every game, replay and screen of
+     * the session sees them.
+     *
+     * @param installed the installed data
+     * @throws IOException if a file the extension reads cannot be read
+     */
+    @Override
+    public void extendInstalledData(@NotNull GameData installed) throws IOException {
+        DatTable units = installed.getUnits();
         int weaponType = ScrUnits.getNativeId(WEAPON_TYPE);
         int voiceType = ScrUnits.getNativeId(VOICE_TYPE);
         int sizeType = ScrUnits.getNativeId(SIZE_TYPE);
-        ScrCrossoverUnitGraphics.Attack groundAttack = ScrCrossoverUnitGraphics.Attack.ofWeaponType(gameData, WEAPON_TYPE, false);
-        ScrCrossoverUnitGraphics.Attack airAttack = ScrCrossoverUnitGraphics.Attack.ofWeaponType(gameData, WEAPON_TYPE, true);
-        ScrCrossoverUnitGraphics graphics = ScrCrossoverUnitGraphics.register(gameData, files, ART_SET,
+        ScrCrossoverUnitGraphics.Attack groundAttack = ScrCrossoverUnitGraphics.Attack.ofWeaponType(installed, WEAPON_TYPE, false);
+        ScrCrossoverUnitGraphics.Attack airAttack = ScrCrossoverUnitGraphics.Attack.ofWeaponType(installed, WEAPON_TYPE, true);
+        ScrCrossoverUnitGraphics graphics = ScrCrossoverUnitGraphics.register(installed, ScrCrossoverUnitGraphics.createFiles(installed), ART_SET,
                                                                               ID,
                                                                               ScrUnits.TERRAN_MARINE, ScrUnits.TERRAN_MARINE, SIZE_TYPE,
                                                                               groundAttack, airAttack,
                                                                               VOICE_TYPE,
-                                                                              WALK_STEP, ScrCrossoverUnitGraphics.BASE_TOP_SPEED,
+                                                                              WALK_STEP,
                                                                               IDLE_CLIP_CHANCES);
         ScrAddedUnitType.Builder unit = new ScrAddedUnitType.Builder(new UnitType(ID), NAME, ScrUnits.TERRAN_MARINE, units)
                 .setRequirementType(ScrUnits.TERRAN_MARINE)
@@ -149,9 +157,6 @@ public final class ScrCrossoverUnitUtils {
             unit.setValue(field, units.get(field, voiceType));
         }
 
-        return gameData.getAddedUnitTypes().add(unit.build());
-    }
-
-    private ScrCrossoverUnitUtils() {
+        installed.getAddedUnitTypes().add(unit.build());
     }
 }

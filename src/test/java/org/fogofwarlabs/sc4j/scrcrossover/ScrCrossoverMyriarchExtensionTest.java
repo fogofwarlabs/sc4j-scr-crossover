@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
  * ({@link CloneMorphScenario}), and that both clients of a LAN game stay in sync during the morph ({@code CloneLanMorphScenario}).
  */
 @RequiresInstallation
-final class ScrCrossoverMyriarchTest {
+final class ScrCrossoverMyriarchExtensionTest {
     private static final @NotNull String LAN_SCENARIO = "org.fogofwarlabs.sc4j.scr.net.lan.CloneLanMorphScenario";
 
     @Test

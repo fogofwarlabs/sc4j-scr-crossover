@@ -2,7 +2,7 @@
 
 [English](scr-crossover.md) | **한국어**
 
-복제 모드는 SC:R 모드로 만든 자신의 모드입니다. SC:R 모드 소스에서 파일 몇 개를 바꾸고 자기 클래스를 더해 jar 하나로 빌드합니다. SC:R Crossover(이 저장소, 모드 id `scr-crossover`)가 처음부터 끝까지 예시입니다. 처음부터 만드는 모드, 모드 API, 결정성, 네트워크 게임은 [SC4J 모드 제작 가이드](https://github.com/fogofwarlabs/sc4j/blob/main/docs/mod-guide.ko.md)와 [SC4J 엔진 API 정책](https://github.com/fogofwarlabs/sc4j/blob/main/docs/api-policy.ko.md)에 있습니다.
+복제 모드는 SC:R 모드로 만든 자신의 모드입니다. SC:R 모드 소스에서 파일 몇 개를 바꾸고 자기 클래스를 더해 jar 하나로 빌드합니다. SC:R Crossover(이 저장소, 모드 id `scr-crossover`)가 처음부터 끝까지 예시입니다. 처음부터 만드는 모드, 모드 API, 결정성, 네트워크 게임은 [SC4J 모드 제작 가이드](https://github.com/fogofwarlabs/sc4j/blob/main/docs/mod-guide.ko.md)와 [SC4J 엔진 API 정책](https://github.com/fogofwarlabs/sc4j/blob/main/docs/api-policy.ko.md)에 있습니다. SC:R 모드의 확장 지점과 복제 모드용 Gradle 플러그인은 [SC:R 모드의 확장 지점](https://github.com/fogofwarlabs/sc4j-scr/blob/main/docs/extension-points.ko.md)에 있습니다.
 
 복제 모드는:
 
@@ -55,7 +55,6 @@ build\clone\scr-client\src\main\resources\sc4j-mod.json:3:  "id": "scr-crossover
 결과: `build/libs/scr-crossover.jar`. `jar`는 먼저 `cloneScrMod`와 `convertArt`를 실행합니다. `test`가 확인하는 것:
 
 - jar와 `scr.jar` 비교: 오버레이 파일, 자체 클래스, 서비스 파일, `third-party/`만 다름.
-- 오버레이와 그 잠금.
 - 그림 변환.
 - 복제 모드와 SC:R 모드 사이의 LAN과 Beacon.Link 참가 거부.
 - 한 설치본 안의 두 모드: 스타크래프트: 리마스터 폴더 하나, 따로인 설정, 저장 폴더, 로그.
@@ -83,7 +82,7 @@ SC:R 모드도 설치되어 있고 스타크래프트: 리마스터를 찾았을
 
 ```text
 Mods in <엔진 체크아웃>\build\dev-install\mods
-READY   demo                 demo.jar
+READY   example              example.jar
 READY   scr-crossover        scr-crossover.jar
 READY   scr                  scr.jar
 ```
@@ -102,9 +101,9 @@ READY   scr                  scr.jar
    ```powershell
    git submodule add https://github.com/fogofwarlabs/sc4j-scr.git scr
    ```
-2. SC:R Crossover에서 Gradle 래퍼, `settings.gradle`, `gradle.properties`, `build.gradle`, `src/clone/java`를 복사합니다. `scr/scr-client/src/main/resources/sc4j-mod.json`을 `overlay/scr-client/src/main/resources/`에 복사합니다.
+2. SC:R Crossover에서 Gradle 래퍼, `settings.gradle`, `gradle.properties`, `build.gradle`을 복사합니다. `scr/scr-client/src/main/resources/sc4j-mod.json`을 `overlay/scr-client/src/main/resources/`에 복사합니다.
 3. `settings.gradle`에서 `rootProject.name`을 `my-mod`로 바꿉니다.
-4. `build.gradle`에서 `sc4jMod`의 `id`를 자기 모드 id로 바꾸고 설명을 바꿉니다. 그림과 테스트 부분은 빼거나 다시 씁니다.
+4. `build.gradle`에서 플러그인 `org.fogofwarlabs.sc4j.mod`와 `org.fogofwarlabs.sc4j.scr.patch`는 그대로 두고 `sc4jMod`의 `id`를 자기 모드 id로 바꿉니다. 그림과 테스트 부분은 빼거나 다시 씁니다.
 5. `sc4j-mod.json`에 자기 id, 이름, 설명을 씁니다([2.2](#22-모드-정체성-정하기)).
 6. 오버레이를 한 번 기록합니다.
    ```powershell
@@ -159,8 +158,8 @@ READY   scr                  scr.jar
 
 목표: Terran Marine은 미네랄 45에 300프레임 동안 훈련하고, Gauss Rifle은 피해 7을 줍니다.
 
-1. `src/mod/java`에 `ScrContentExtension`(`org.fogofwarlabs.sc4j.scr.game.extension` 패키지)을 구현합니다. SC:R Crossover: `ScrCrossoverContentExtension`. `ScrCrossoverUnitUtils.registerUnit`, `ScrCrossoverMyriarchUtils.registerUnit`, `ScrCrossoverValueUtils.applyValues`를 호출합니다.
-2. `extendGameData(GameData game)`에서 값을 씁니다(`ScrCrossoverValueUtils`).
+1. `src/mod/java`에 `ScrContentExtension`(`org.fogofwarlabs.sc4j.scr.game.extension` 패키지)을 구현합니다. SC:R Crossover는 기능마다 클래스 하나를 둡니다: `ScrCrossoverUnityChanExtension`, `ScrCrossoverMyriarchExtension`, `ScrCrossoverValueExtension`.
+2. `extendGameData(GameData game)`에서 값을 씁니다(`ScrCrossoverValueExtension`).
    ```java
    DatTable units = game.getUnits();
 
@@ -169,9 +168,11 @@ READY   scr                  scr.jar
 
    game.getWeapons().set(WeaponsDat.DAMAGE_AMOUNT, ScrWeaponIds.GAUSS_RIFLE, GAUSS_RIFLE_DAMAGE);
    ```
-3. 서비스 파일 `src/mod/resources/META-INF/services/org.fogofwarlabs.sc4j.scr.game.extension.ScrContentExtension`에 클래스를 적습니다.
+3. 서비스 파일 `src/mod/resources/META-INF/services/org.fogofwarlabs.sc4j.scr.game.extension.ScrContentExtension`에 클래스를 한 줄에 하나씩 적습니다. 줄 순서가 호출 순서이고, 추가 유닛 타입의 id도 이 순서로 정해집니다.
    ```text
-   org.fogofwarlabs.sc4j.scrcrossover.ScrCrossoverContentExtension
+   org.fogofwarlabs.sc4j.scrcrossover.ScrCrossoverUnityChanExtension
+   org.fogofwarlabs.sc4j.scrcrossover.ScrCrossoverMyriarchExtension
+   org.fogofwarlabs.sc4j.scrcrossover.ScrCrossoverValueExtension
    ```
 
 SC:R 모드는 jar가 밝힌 `ScrContentExtension`을 모두 호출합니다.
@@ -185,17 +186,17 @@ SC:R 모드는 jar가 밝힌 `ScrContentExtension`을 모두 호출합니다.
 
 ### 2.5 자체 그래픽을 가진 유닛 추가
 
-목표: Barracks에서 훈련하고 자체 프레임과 인터페이스 그림을 가진 Terran Unity-chan(`ScrCrossoverUnitUtils`).
+목표: Barracks에서 훈련하고 자체 프레임과 인터페이스 그림을 가진 Terran Unity-chan(`ScrCrossoverUnityChanExtension`).
 
-1. `extendInstalledData`에서 확장 API(`scr-data`의 `org.fogofwarlabs.sc4j.scr.content` 패키지)로 유닛을 등록합니다.
+1. `extendInstalledData`에서 `scr-data`의 확장 API로 유닛을 등록합니다. 유닛 타입은 `org.fogofwarlabs.sc4j.scr.content` 패키지에, jar의 그림(`ScrModGraphics`, `ScrModPortrait`, `ScrModSheetFrame`, `ScrModWireframe`)은 `org.fogofwarlabs.sc4j.scr.data.resource`에, `IscriptCode`는 `org.fogofwarlabs.sc4j.scr.data.format.iscript`에 있습니다.
 2. 원본 타입에서 시작합니다: `new ScrAddedUnitType.Builder(new UnitType(ID), NAME, ScrUnits.TERRAN_MARINE, units)`. 기반 타입은 하위 유닛이 없는 훈련 유닛이어야 합니다.
 3. `setValue`로 값을 정합니다: 체력 50, 미네랄 75, 가스 25, 360프레임, 보급 1.
 4. 설치본의 부분을 참조로 씁니다: Terran Ghost의 무기와 그 소리, Terran Medic의 목소리와 죽음 소리, Marine의 요구 조건(`setRequirementType`, Barracks).
-5. Terran Goliath의 크기를 씁니다(`ScrCrossoverUnitUtils.SIZE_TYPE`): 범위 16/16/15/15와 배치 상자 32 x 32(`setValue`), 스프라이트의 48픽셀 선택 원과 체력 막대 너비 34(`ScrAddedSprite.Builder.setValue`). 원은 스프라이트 위치보다 9픽셀 아래(그림 세트의 지면 오프셋)입니다. 충돌과 경로 탐색은 Goliath의 것이고, 크기 분류는 Marine의 것입니다.
+5. Terran Goliath의 크기를 씁니다(`ScrCrossoverUnityChanExtension.SIZE_TYPE`): 범위 16/16/15/15와 배치 상자 32 x 32(`setValue`), 스프라이트의 48픽셀 선택 원과 체력 막대 너비 34(`ScrAddedSprite.Builder.setValue`). 원은 스프라이트 위치보다 9픽셀 아래(그림 세트의 지면 오프셋)입니다. 충돌과 경로 탐색은 Goliath의 것이고, 크기 분류는 Marine의 것입니다.
 6. 버튼을 더합니다: `setTrainButton(new ScrAddedUnitType.TrainButton(ScrUnits.TERRAN_BARRACKS, 5, 'u', "Train Unity-chan"))`(Barracks 위치 5, 단축키 U). 생산 건물 자신의 버튼이 쓰지 않는 위치를 고릅니다. 그 위치에 원래 버튼이 보이면 추가 버튼은 가려집니다.
 7. 그래픽을 등록합니다([2.7](#27-그림-세트-추가), `ScrCrossoverUnitGraphics`). 각 항목은 앞의 것을 참조합니다: 그림자 이미지(`ScrAddedImage`), 스크립트(`IscriptCode`를 쓰는 `ScrAddedScript`), 유닛 이미지, 스프라이트(`ScrAddedSprite`), flingy 항목(`ScrAddedFlingy`, `UnitsDat.FLINGY_TYPE`).
 8. jar의 인터페이스 그림을 등록합니다: 초상화(`ScrModPortrait.Builder(files, sdIdle, sdTalking).setHd2(..).setHd(..).setIdleChances(85, 5, 5, 5)`, `graphics.addPortrait`, `UnitsDat.PORTRAIT`), 커맨드 아이콘(`ScrModSheetFrame`, `graphics.addCommandIcon`, `setCommandIcon`), 와이어프레임(`ScrModWireframe`, `graphics.addWireframe`, `setWireframe`). 없으면 `PORTRAIT` 값과 와이어프레임 타입(`setWireframeType`)의 것을 보여 줍니다.
-9. 타입을 더합니다: `gameData.getAddedUnitTypes().add(unit.build())`가 SC:R id를 반환합니다.
+9. 타입을 더합니다: `installed.getAddedUnitTypes().add(unit.build())`가 SC:R id를 반환합니다.
 
 `ScrCrossoverUnitGraphics`가 만드는 스크립트:
 
@@ -217,7 +218,7 @@ SC:R 모드는 jar가 밝힌 `ScrContentExtension`을 모두 호출합니다.
 
 ### 2.6 자체 무기를 가진 건물 변태 추가
 
-목표: Hive가 변태하는 비행 용 Zerg Myriarch와 그 불 뿜기(`ScrCrossoverMyriarchUtils`, Unity-chan 다음에 등록, SC:R id 234).
+목표: Hive가 변태하는 비행 용 Zerg Myriarch와 그 불 뿜기(`ScrCrossoverMyriarchExtension`, Unity-chan 다음에 등록, SC:R id 234).
 
 1. Zerg Guardian(비행, 공중 고도, 목소리, Zerg 비행 유닛 업그레이드)에서 시작하고, 타입을 건물 변태 결과로 표시합니다.
    ```java
@@ -332,7 +333,7 @@ Myriarch(`third-party/myriarch/`):
    ```
 2. SC:R 모드가 오버레이 파일 아래의 파일을 바꿨으면 빌드가 멈춥니다.
    ```text
-   > The SC:R mod changed scr-client/src/main/resources/sc4j-mod.json after the overlay file was made from it: see :overlayDiff, merge the change into the overlay file by hand, then run :acceptOverlay.
+   > The SC:R mod changed scr-client/src/main/resources/sc4j-mod.json after the overlay file was made from it: see overlayDiff, merge the change into the overlay file by hand, then run acceptOverlay.
    ```
 3. 변경을 봅니다.
    ```powershell
@@ -355,15 +356,15 @@ Myriarch(`third-party/myriarch/`):
 목표: 복제 모드의 게임에서 추가 유닛을 확인합니다.
 
 ```powershell
-.\gradlew.bat integrationTest --tests org.fogofwarlabs.sc4j.scrcrossover.ScrCrossoverUnitUtilsTest -Psc4j.data=<폴더>
+.\gradlew.bat integrationTest --tests org.fogofwarlabs.sc4j.scrcrossover.ScrCrossoverUnityChanExtensionTest -Psc4j.data=<폴더>
 .\gradlew.bat test --tests org.fogofwarlabs.sc4j.scrcrossover.convert.ArtConverterTest
 ```
 
 | 테스트 | 확인하는 것 | 설치본 필요 |
 |---|---|---|
-| `ScrCrossoverUnitUtilsTest` | Unity-chan 등록, 복제 모드 두 번의 실행에서 같게 재생되는 리플레이, 걷기, 전투, 죽음, 이 유닛과 싸우는 컴퓨터 플레이어, 걷고 싸우는 중의 모든 커맨드 | 예 |
-| `ScrCrossoverMyriarchTest` | 라이브 게임에서 변태, 비행, 불 뿜기. 복제 모드 둘의 LAN 게임에서 동기화를 유지하는 변태 | 예 |
-| `ScrCrossoverArtFilesTest` | 모든 세트의 SD 프레임. SD, HD, 조명 HD에서 팀 색으로 그리기 | 예 |
+| `ScrCrossoverUnityChanExtensionTest` | Unity-chan 등록, 복제 모드 두 번의 실행에서 같게 재생되는 리플레이, 걷기, 전투, 죽음, 이 유닛과 싸우는 컴퓨터 플레이어, 걷고 싸우는 중의 모든 커맨드 | 예 |
+| `ScrCrossoverMyriarchExtensionTest` | 라이브 게임에서 변태, 비행, 불 뿜기. 복제 모드 둘의 LAN 게임에서 동기화를 유지하는 변태 | 예 |
+| `ScrCrossoverArtFilesTest` | 모든 세트의 SD 프레임 | 예 |
 | `ArtConverterTest` | 모든 세트의 변환된 파일을 베이크된 프레임, 메타데이터와 대조 | 아니요 |
 
 ## 3. 개념
@@ -378,7 +379,7 @@ SC:R 모드가 오버레이 파일 아래의 파일을 바꿀 때마다 빌드�
 2. SC:R 모드의 확장 지점으로 호출되는 `src/mod`의 자기 클래스와 리소스.
 3. SC:R 모드 소스 대신하기.
 
-SC:R Crossover는 매니페스트를 대신하고 콘텐츠 확장과 네트워크 확장을 추가합니다.
+SC:R Crossover는 매니페스트를 대신하고 콘텐츠 확장 셋과 네트워크 확장 하나를 추가합니다. 모든 확장 지점은 [SC:R 모드의 확장 지점](https://github.com/fogofwarlabs/sc4j-scr/blob/main/docs/extension-points.ko.md)에 있습니다.
 
 ### 3.2 정체성
 
@@ -410,17 +411,19 @@ SD 프레임에는 jar에 없는 설치본 타일셋 팔레트의 인덱스가 �
 | `scr/` | SC:R 모드, [sc4j-scr](https://github.com/fogofwarlabs/sc4j-scr)의 git 서브모듈 |
 | `overlay/` | 복제한 소스를 대신하거나 더하는 파일(`overlay/<module>/src/main/...`) |
 | `overlay.lock`, `overlay-base/` | 오버레이 파일의 기준인 SC:R 모드 파일 각각의 SHA-256과 복사본 |
-| `src/clone`, `src/convert` | 복제 도구와 그림 변환기(빌드할 때만) |
+| `src/convert` | 그림 변환기(빌드할 때만) |
 | `src/mod` | 모드 자체의 클래스와 리소스 |
 | `src/test` | 테스트. 빌드한 jar를 읽음 |
 | `third-party/` | 추가 유닛의 그림 세트와 라이선스 파일 |
 
 ### 4.2 Gradle 태스크
 
+`cloneScrMod`, `overlayDiff`, `acceptOverlay`는 SC:R 모드의 Gradle 플러그인 `org.fogofwarlabs.sc4j.scr.patch`(`scr/build-logic`)에 있습니다.
+
 | 태스크 | 하는 일 |
 |---|---|
 | `cloneScrMod` | `overlay.lock`을 확인하고, SC:R 모드 모듈마다 `src/main`을 `build/clone`에 복사한 뒤 `overlay/`를 덮어씀. SC:R 소스, 오버레이 파일, 잠금이 바뀌면 다시 실행 |
-| `overlayDiff` | 오버레이 아래 파일에 대한 SC:R 모드의 변경과 오버레이의 변경을 출력 |
+| `overlayDiff` | SC:R 모드 파일이 바뀐 오버레이 파일마다 SC:R 모드의 변경과 오버레이의 변경을 출력 |
 | `acceptOverlay` | 현재 SC:R 모드 파일을 `overlay.lock`과 `overlay-base/`에 기록 |
 | `convertArt` | `third-party/`의 그림 세트를 `build/converted-art`로 변환 |
 | `jar` | `build/libs/scr-crossover.jar`를 빌드 |
@@ -433,12 +436,11 @@ SD 프레임에는 jar에 없는 설치본 타일셋 팔레트의 인덱스가 �
 
 | `build.gradle`의 부분 | 하는 일 |
 |---|---|
-| 소스 세트 `clone` | 복제 도구(`ScrModClone`, `CloneOverlay`). 빌드할 때만 |
-| 소스 세트 `mod` | `src/mod/java`, `src/mod/resources`, `build/clone`의 모든 모듈 폴더 |
-| `mod`의 의존성 | 런타임이 제공하는 모드 API(`sc4j-engine`, `sc4j-catalog`, 모드 플러그인이 더함)와 `sc4j-base`, SC:R 모듈의 서드파티 라이브러리 |
-| `mod`의 컴파일러 인자 | `scr/mod.properties`의 `compilerArgs`. 바꾸지 않은 SC:R 클래스는 `scr.jar`와 같음 |
+| 플러그인 `org.fogofwarlabs.sc4j.mod` | 런타임이 제공하는 모드 API와 태스크 `jar`, `installMod`, `run` |
+| 플러그인 `org.fogofwarlabs.sc4j.scr.patch` | 소스 세트 `mod`(`src/mod`와 `build/clone`의 복제본), SC:R 모드의 서드파티 라이브러리와 컴파일러 인자, 복제와 오버레이 태스크, `integrationTest`. `engineModule`과 `scrModule`은 엔진과 SC:R 모드의 모듈을 가리킴 |
 | 소스 세트 `convert` | 그림 변환기 `ArtConverter`. 빌드할 때만 |
-| 태스크 `jar` | `mod`, 변환된 그림, 각 그림 세트의 `NOTICE.txt`와 `license/`를 `build/libs/scr-crossover.jar`로 재현 가능하게 묶음. 중복 항목이면 실패 |
+| 태스크 `crossoverClasses` | 그림 변환기와 테스트가 쓰도록 복제본 없이 모드 자체의 클래스만 복사 |
+| 태스크 `jar` | `mod`, 변환된 그림, 각 그림 세트의 `NOTICE.txt`와 `license/`를 `build/libs/scr-crossover.jar`로 묶음 |
 | 테스트 | `src/test`. 빌드한 jar를 읽음 |
 
 ### 4.4 `overlay.lock`
@@ -536,4 +538,4 @@ SC:R Crossover의 잠금:
 | `userdata/mods/scr-crossover/` | 복제 모드의 저장 폴더 |
 | `userdata/logs/scr-crossover/` | 복제 모드의 로그 |
 
-런처는 Windows 제거 항목과 프로그램 폴더에서 스타크래프트: 리마스터를 찾습니다.
+런처는 시스템에서 흔히 쓰는 위치에서 스타크래프트: 리마스터를 찾습니다.

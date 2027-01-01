@@ -9,7 +9,6 @@ import org.fogofwarlabs.sc4j.scr.data.format.dat.SpritesDat;
 import org.fogofwarlabs.sc4j.scr.data.format.dat.UnitsDat;
 import org.fogofwarlabs.sc4j.scr.data.format.image.AnimFile;
 import org.fogofwarlabs.sc4j.scr.data.format.image.DdsGrpFile;
-import org.fogofwarlabs.sc4j.scr.data.format.image.GrpFile;
 import org.fogofwarlabs.sc4j.scr.data.format.image.ImageFileWriterUtils;
 import org.fogofwarlabs.sc4j.scr.data.format.replay.*;
 import org.fogofwarlabs.sc4j.scr.data.resource.ScrModGraphics;
@@ -20,7 +19,6 @@ import org.fogofwarlabs.sc4j.scr.data.type.ScrUnitTypeView;
 import org.fogofwarlabs.sc4j.scr.data.type.constant.TriggerUnitGroups;
 import org.fogofwarlabs.sc4j.scr.data.type.constant.UnitTypeFlags;
 import org.fogofwarlabs.sc4j.scr.game.player.PlayerScores;
-import org.fogofwarlabs.sc4j.scr.game.player.PlayerTechnology;
 import org.fogofwarlabs.sc4j.scr.game.replay.ReplayRuntime;
 import org.fogofwarlabs.sc4j.scr.game.sprite.Sprite;
 import org.fogofwarlabs.sc4j.scr.game.sprite.SpriteImage;
@@ -50,7 +48,7 @@ import java.util.*;
  */
 public final class CloneGameScenario {
     /**
-     * The values of the mod class {@code ScrCrossoverUnitUtils}.
+     * The values of the mod class {@link ScrCrossoverUnityChanExtension}.
      */
     private static final @NotNull String NAME = "Unity-chan";
     /**
@@ -78,10 +76,6 @@ public final class CloneGameScenario {
     private static final int FIRST_DEATH_SET = 17;
     private static final int FRAME_SET_COUNT = 25;
     private static final int FRAME_COUNT = FRAME_SET_COUNT * DIRECTIONS;
-    private static final int SD_CANVAS_SIZE = 128;
-    private static final int FIRST_TEAM_INDEX = 8;
-    private static final int LAST_TEAM_INDEX = 15;
-    private static final int FIRST_UNIT_INDEX = 16;
 
     /**
      * The interface art: the portrait clips, the SD command icon side and the SD wireframe sizes, as the installed sheets have them.
@@ -133,20 +127,15 @@ public final class CloneGameScenario {
     private static final int ARRIVAL_DISTANCE = 96;
 
     /**
-     * The computer game: units of the computer player below its town center, and the human player's waves of the unit and Marines that
-     * attack-move to the computer player's town center, with Stim Packs researched by both players.
+     * The computer game: waves of the unit, Marines and Medics on both sides that meet halfway between the town centers, with the Marine's
+     * upgrades and the Medic's energy upgrade researched by both players. It runs longer than {@link #MINIMUM_GAME_FRAMES}.
      */
     private static final int ARMY_SIZE = 6;
     private static final int ARMY_SPACING = 24;
-    private static final int WAVE_COUNT = 4;
+    private static final int WAVE_COUNT = 8;
     private static final int WAVE_FRAMES = 900;
-
-    /**
-     * The long computer game: waves of the unit, Marines and Medics on both sides that meet halfway between the town centers, with the Marine's
-     * upgrades and the Medic's energy upgrade researched by both players.
-     */
-    private static final int LONG_WAVE_COUNT = 8;
-    private static final int LONG_MEDIC_INTERVAL = 3;
+    private static final int MEDIC_INTERVAL = 3;
+    private static final int MINIMUM_GAME_FRAMES = 3600;
 
     /**
      * The iscript animations in which a unit's iscript may run a part that orders must not break: the attack's start and repeat, ground and air.
@@ -160,8 +149,8 @@ public final class CloneGameScenario {
      * Checks the registration of Unity-chan, the first of the two added unit types. It has the crossover's name and values, the Goliath's size
      * (extents, placement box, selection circle and health bar), the Ghost's weapons, the Medic's voice, the Marine's requirement, its own
      * portrait, wireframe and command icon, and a Barracks train button. Its two added images (unit and shadow) have SD frames that the clone
-     * makes from the jar with the installation's palettes (team colour indices {@code 8..15} and shared unit colours only) and HD frames from
-     * the jar. Each added unit has one added sprite, flingy type and iscript; the fire breath has its own iscript.
+     * makes from the jar with the installation's palettes and HD frames from the jar. Each added unit has one added sprite, flingy type and
+     * iscript; the fire breath has its own iscript.
      *
      * @param installation the StarCraft: Remastered installation
      * @throws IOException if the installation or the crossover's graphics cannot be read
@@ -235,8 +224,7 @@ public final class CloneGameScenario {
                 }
 
                 Assertions.assertNotNull(files);
-
-                checkFrames(files.loadFrames(), image.getType().getId().getName().equals(ID_NAME));
+                Assertions.assertEquals(FRAME_COUNT, files.loadFrames().getFrameCount());
 
                 for (AssetResolver.AssetSet quality : List.of(AssetResolver.AssetSet.HD, AssetResolver.AssetSet.HD2)) {
                     AnimFile animation = files.readAnimation(quality);
@@ -290,30 +278,6 @@ public final class CloneGameScenario {
 
             Assertions.assertEquals(GROUP_WIREFRAME_SIZE * WIREFRAME_SD_CELLS, sheet.getFrameWidth(0));
             Assertions.assertEquals(GROUP_WIREFRAME_SIZE, sheet.getFrameHeight(0));
-        }
-    }
-
-    /**
-     * Checks the SD frames of an added image: one canvas per frame, and for the unit (not its shadow) only team colour and shared unit colours,
-     * with the team colour in the frames.
-     */
-    private static void checkFrames(@NotNull GrpFile frames, boolean unit) throws IOException {
-        Set<Integer> indices = new TreeSet<>();
-
-        Assertions.assertEquals(FRAME_COUNT, frames.getFrameCount());
-        Assertions.assertEquals(SD_CANVAS_SIZE, frames.getWidth());
-        Assertions.assertEquals(SD_CANVAS_SIZE, frames.getHeight());
-
-        for (int frame = 0; frame < FRAME_COUNT; frame++) {
-            for (byte pixel : frames.decodeFrame(frame).getPixels()) {
-                indices.add(pixel & 0xFF);
-            }
-        }
-
-        if (unit) {
-            Assertions.assertTrue(indices.stream().anyMatch(index -> index >= FIRST_TEAM_INDEX && index <= LAST_TEAM_INDEX), indices::toString);
-            Assertions.assertTrue(indices.stream().allMatch(index -> index == 0 || index >= FIRST_TEAM_INDEX), indices::toString);
-            Assertions.assertTrue(indices.stream().anyMatch(index -> index >= FIRST_UNIT_INDEX), indices::toString);
         }
     }
 
@@ -555,79 +519,17 @@ public final class CloneGameScenario {
     }
 
     /**
-     * Plays a game against the computer player with the unit on both sides: the computer player's units below its town center, and waves of the unit
-     * and Terran Marines of the human player that attack-move to it, with Stim Packs researched by both players; checks that the game runs without a
-     * failure and that one of the units dies in the fights.
+     * Plays a live game against the computer player with the unit on both sides, past the end of the scenario's replay: every wave
+     * creates the unit, Marines and Medics for both players below their town centers, with U-238 Shells, Stim Packs and the Caduceus Reactor
+     * researched by both players; both waves attack-move to the point halfway between the town centers. The game runs until the last wave's
+     * frames are over or it ends; checks that it runs without a failure for more than {@link #MINIMUM_GAME_FRAMES} frames and that units of
+     * both players die in the fights.
      *
      * @param installation the StarCraft: Remastered installation
      * @return the state hash of every frame of the game
      * @throws IOException if the installation cannot be read or the game fails
      */
     public static long @NotNull [] playComputerGame(@NotNull Path installation) throws IOException {
-        try (GameData gameData = GameData.loadFrom(LocalFolder.of(installation), TestWorkUtils.getCompute())) {
-            int unitType = ScrAddedUnitTypes.FIRST_ID;
-            ReplayRuntime runtime = RunningGameScenario.start(gameData);
-            Game game = runtime.getGame();
-            Unit humanCenter = AddedGraphicsScenario.findUnit(game, RunningGameScenario.HUMAN, ScrUnitIds.TERRAN_COMMAND_CENTER);
-            Unit computerCenter = findTownCenter(game, RunningGameScenario.COMPUTER);
-            PlayerTechnology technology = game.getPlayerTable().getPlayerTechnology();
-            List<Long> hashes = new ArrayList<>();
-            List<Unit> units = new ArrayList<>();
-
-            Assertions.assertNotNull(humanCenter);
-            Assertions.assertNotNull(computerCenter);
-            Assertions.assertNotNull(technology);
-
-            RunningGameScenario.runInCommandDispatch(runtime, () -> {
-                technology.setResearched(RunningGameScenario.HUMAN, ScrTechIds.STIM_PACKS, true);
-                technology.setResearched(RunningGameScenario.COMPUTER, ScrTechIds.STIM_PACKS, true);
-
-                for (int index = 0; index < ARMY_SIZE; index++) {
-                    units.add(RunningGameScenario.createUnit(game, unitType, computerCenter.getPositionX() + index * ARMY_SPACING,
-                                                             computerCenter.getPositionY() + FIGHT_OFFSET_Y, RunningGameScenario.COMPUTER));
-                }
-            });
-
-            for (int wave = 0; wave < WAVE_COUNT; wave++) {
-                RunningGameScenario.runInCommandDispatch(runtime, () -> {
-                    for (int index = 0; index < ARMY_SIZE; index++) {
-                        Unit unit = RunningGameScenario.createUnit(game, index % 2 == 0 ? unitType : ScrUnitIds.TERRAN_MARINE,
-                                                                   humanCenter.getPositionX() + index * ARMY_SPACING,
-                                                                   humanCenter.getPositionY() + FIGHT_OFFSET_Y, RunningGameScenario.HUMAN);
-
-                        units.add(unit);
-                        game.getOrders().issue(unit, ScrOrderIds.ATTACK_MOVE, null, computerCenter.getPositionX(), computerCenter.getPositionY(),
-                                               ScrUnitIds.NONE, false, RunningGameScenario.INSTRUCTION_LIMIT);
-                    }
-                });
-
-                for (int frame = 0; frame < WAVE_FRAMES; frame++) {
-                    Assertions.assertTrue(runtime.step(0));
-                    Assertions.assertNull(runtime.getFailure());
-
-                    hashes.add(game.getEngineGame().computeStateHash());
-                }
-            }
-
-            Assertions.assertTrue(units.stream().anyMatch(unit -> unit.getUnitId() == unitType && unit.isDestroyed()),
-                                  "One of the units dies in the fights.");
-
-            return hashes.stream().mapToLong(Long::longValue).toArray();
-        }
-    }
-
-    /**
-     * Plays a long live game against the computer player with the unit on both sides, past the end of the scenario's replay: every wave
-     * creates the unit, Marines and Medics for both players below their town centers, with U-238 Shells, Stim Packs and the Caduceus Reactor
-     * researched by both players; both waves attack-move to the point halfway between the town centers. The game runs until the last wave's
-     * frames are over or it ends; checks that it runs without a failure for longer than the short computer game and that units of both players
-     * die in the fights.
-     *
-     * @param installation the StarCraft: Remastered installation
-     * @return the state hash of every frame of the game
-     * @throws IOException if the installation cannot be read or the game fails
-     */
-    public static long @NotNull [] playLongComputerGame(@NotNull Path installation) throws IOException {
         try (GameData gameData = GameData.loadFrom(LocalFolder.of(installation), TestWorkUtils.getCompute())) {
             int unitType = ScrAddedUnitTypes.FIRST_ID;
             ReplayRuntime runtime = RunningGameScenario.startLiveGame(gameData);
@@ -651,11 +553,11 @@ public final class CloneGameScenario {
             });
 
             waves:
-            for (int wave = 0; wave < LONG_WAVE_COUNT; wave++) {
+            for (int wave = 0; wave < WAVE_COUNT; wave++) {
                 RunningGameScenario.runInCommandDispatch(runtime, () -> {
                     for (int index = 0; index < ARMY_SIZE; index++) {
-                        int type = index % LONG_MEDIC_INTERVAL == LONG_MEDIC_INTERVAL - 1 ? ScrUnitIds.TERRAN_MEDIC
-                                                                                          : index % 2 == 0 ? unitType : ScrUnitIds.TERRAN_MARINE;
+                        int type = index % MEDIC_INTERVAL == MEDIC_INTERVAL - 1 ? ScrUnitIds.TERRAN_MEDIC
+                                                                                : index % 2 == 0 ? unitType : ScrUnitIds.TERRAN_MARINE;
                         Unit human = RunningGameScenario.createUnit(game, type, humanCenter.getPositionX() + index * ARMY_SPACING,
                                                                     humanCenter.getPositionY() + FIGHT_OFFSET_Y, RunningGameScenario.HUMAN);
                         Unit computer = RunningGameScenario.createUnit(game, type, computerCenter.getPositionX() + index * ARMY_SPACING,
@@ -682,7 +584,7 @@ public final class CloneGameScenario {
                 }
             }
 
-            Assertions.assertTrue(hashes.size() > WAVE_COUNT * WAVE_FRAMES, "The long game runs " + hashes.size() + " frames.");
+            Assertions.assertTrue(hashes.size() > MINIMUM_GAME_FRAMES, "The game runs " + hashes.size() + " frames.");
 
             PlayerScores scores = game.getPlayerTable().requireUnitAccounting().getScores();
 

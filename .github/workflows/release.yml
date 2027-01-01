@@ -17,7 +17,6 @@ env:
 jobs:
   release:
     name: release
-    # The client module ships FFmpeg natives for windows-x86_64 only.
     runs-on: windows-latest
     timeout-minutes: 120
     defaults:
@@ -81,7 +80,7 @@ jobs:
           cache-provider: basic
 
       - name: Test
-        run: ./gradlew test -Psc4j.render.smoke=false
+        run: ./gradlew test
 
       - name: Build the mod jar
         # The checksum file has the sha256sum format: the hash, two spaces and the file name.

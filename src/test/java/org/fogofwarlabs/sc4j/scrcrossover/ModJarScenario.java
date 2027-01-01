@@ -19,8 +19,8 @@ import java.util.Enumeration;
 import java.util.List;
 
 /**
- * Runs the classes of one built mod jar in its own mod class loader, as the runtime loads a mod. The platform and engine packages come only
- * from the test's class loader, every other class and resource from the jar first. The mod's classes share only the engine's types with the
+ * Runs the classes of one built mod jar in a class loader of their own. The platform and engine packages come only from the test's class loader,
+ * every other class and resource from the jar first and then from the test's class loader. The mod's classes share only the engine's types with the
  * test. The test reaches the mod's own public API by reflection: by class name, member name and the arguments, whose count and types select
  * the public method or constructor.
  */

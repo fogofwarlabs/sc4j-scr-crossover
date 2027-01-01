@@ -1,6 +1,5 @@
 package org.fogofwarlabs.sc4j.scrcrossover;
 
-import org.fogofwarlabs.sc4j.base.exception.Exceptions;
 import org.fogofwarlabs.sc4j.scr.data.format.casc.AssetResolver;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -35,23 +34,6 @@ public enum ScrCrossoverArtSet {
     private static final @NotNull String INTERFACE_FOLDER = "interface/";
     private static final @NotNull String PORTRAIT_FOLDER = "portrait/";
     private static final @NotNull String ANIMATION_EXTENSION = ".anim";
-
-    /**
-     * Finds the set of a name.
-     *
-     * @param name the name, the folder of the set
-     * @return the set
-     * @throws IllegalArgumentException if no set has the name
-     */
-    public static @NotNull ScrCrossoverArtSet of(@NotNull String name) {
-        for (ScrCrossoverArtSet set : values()) {
-            if (set.name.equals(name)) {
-                return set;
-            }
-        }
-
-        throw Exceptions.newIllegalArgumentException("No art set is named {0}.", name);
-    }
 
 
     private final @NotNull String name;

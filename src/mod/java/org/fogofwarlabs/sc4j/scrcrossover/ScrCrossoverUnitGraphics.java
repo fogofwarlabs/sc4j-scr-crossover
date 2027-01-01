@@ -21,6 +21,8 @@ import org.fogofwarlabs.sc4j.scr.data.resource.importer.TilesetGraphicsUtils;
 import org.fogofwarlabs.sc4j.scr.data.type.ScrFlingyTypeView;
 import org.fogofwarlabs.sc4j.scr.data.type.ScrImageTypeView;
 import org.fogofwarlabs.sc4j.scr.data.type.constant.UnitTypeFlags;
+import org.fogofwarlabs.sc4j.scr.game.sprite.SpriteImage;
+import org.fogofwarlabs.sc4j.scr.game.sprite.script.IscriptExecutor;
 import org.fogofwarlabs.sc4j.scr.game.state.GameData;
 import org.jetbrains.annotations.NotNull;
 
@@ -33,8 +35,7 @@ import java.util.function.Function;
 /**
  * The graphics and interface art of an added unit of SC:R Crossover, registered from one art set ({@link ScrCrossoverArtSet}) into the
  * installed data: the shadow image, the iscript made from the set's animations, the unit image, the sprite and the flingy entry, the portrait,
- * the command icon and the wireframe. The unit types ({@link ScrCrossoverUnitUtils}, {@link ScrCrossoverMyriarchUtils}) name the registered
- * entries.
+ * the command icon and the wireframe. The unit type names the registered entries.
  * <p>
  * The iscript plays the animations {@value #IDLE}, {@value #WALK}, {@value #ATTACK} and {@value #DEATH}: idle in its play order (with the
  * shadow image created first, {@link ScrCrossoverArtSet#getShadowOffset()} below the image position), the walk (moving the unit by its walk
@@ -50,27 +51,6 @@ import java.util.function.Function;
  * through the weapon's cooldown, and the repeated attack plays the whole attack from its first frame.
  */
 public final class ScrCrossoverUnitGraphics {
-    /**
-     * The top speed value that keeps the top speed of the base flingy entry.
-     */
-    public static final int BASE_TOP_SPEED = 0;
-
-    private static final int ANIMATION_INIT = 0;
-    private static final int ANIMATION_DEATH = 1;
-    private static final int ANIMATION_GROUND_ATTACK_INIT = 2;
-    private static final int ANIMATION_AIR_ATTACK_INIT = 3;
-    private static final int ANIMATION_GROUND_ATTACK_REPEAT = 5;
-    private static final int ANIMATION_AIR_ATTACK_REPEAT = 6;
-    private static final int ANIMATION_GROUND_ATTACK_TO_IDLE = 8;
-    private static final int ANIMATION_AIR_ATTACK_TO_IDLE = 9;
-    private static final int ANIMATION_WALKING = 11;
-    private static final int ANIMATION_WALKING_TO_IDLE = 12;
-
-    /**
-     * The {@code images.dat} draw function that draws an image's frames as they are.
-     */
-    private static final int NORMAL_DRAW_FUNCTION = 0;
-
     /**
      * The sound opcodes a native iscript plays a shot or death sound with.
      */
@@ -92,10 +72,6 @@ public final class ScrCrossoverUnitGraphics {
      * The game frames the last death frame stays before the sprite ends.
      */
     private static final int DEATH_HOLD_WAIT = 72;
-    /**
-     * The halt distance of a flingy entry is the square of its top speed over this multiple of its acceleration.
-     */
-    private static final int HALT_DISTANCE_ACCELERATION_FACTOR = 2;
 
     /**
      * The instructions an attack plays at the attack animation's first action frame.
@@ -113,7 +89,7 @@ public final class ScrCrossoverUnitGraphics {
          * @throws IOException if the installed iscript has no such attack
          */
         public static @NotNull Attack ofWeaponType(@NotNull GameData gameData, @NotNull UnitType unitType, boolean air) throws IOException {
-            int animation = air ? ANIMATION_AIR_ATTACK_REPEAT : ANIMATION_GROUND_ATTACK_REPEAT;
+            int animation = air ? IscriptExecutor.ANIMATION_AIR_ATTACK_REPEAT : IscriptExecutor.ANIMATION_GROUND_ATTACK_REPEAT;
 
             return new Attack(findAttack(gameData, ScrUnits.getNativeId(unitType), animation));
         }
@@ -174,18 +150,17 @@ public final class ScrCrossoverUnitGraphics {
      * @param airAttack    the instructions the air attack plays at its action frame
      * @param voiceType    the native unit type whose death sound the death plays
      * @param walkStep     the pixels the iscript moves the unit per game frame of its walk, {@code 0} when its flingy entry moves it
-     * @param topSpeed     the top speed in 1/256 pixels per game frame of a unit moved by its flingy entry, or {@link #BASE_TOP_SPEED}
      * @param idleChances  the chances of the idle portrait clips, in percent
      * @return the registered graphics
      * @throws IOException              if the crossover's graphics or the installed iscripts cannot be read, or an installed iscript lacks an animation or opcode the unit takes
-     * @throws IllegalArgumentException if the flingy entry of the flingy type is not moved the way the walk is, or a top speed is given for a walk that the iscript moves
+     * @throws IllegalArgumentException if the flingy entry of the flingy type is not moved the way the walk is
      */
     public static @NotNull ScrCrossoverUnitGraphics register(@NotNull GameData gameData, @NotNull ScrModFiles files, @NotNull ScrCrossoverArtSet set,
                                                              @NotNull ContentId id,
                                                              @NotNull UnitType baseType, @NotNull UnitType flingyType, @NotNull UnitType circleType,
                                                              @NotNull Attack groundAttack, @NotNull Attack airAttack,
                                                              @NotNull UnitType voiceType,
-                                                             int walkStep, int topSpeed,
+                                                             int walkStep,
                                                              int @NotNull [] idleChances) throws IOException {
         List<ScrCrossoverAnimation> animations = ScrCrossoverAnimation.readAll(files.readFile(set.getAnimations()));
         int baseUnit = ScrUnits.getNativeId(baseType);
@@ -194,8 +169,8 @@ public final class ScrCrossoverUnitGraphics {
         int baseSprite = gameData.getFlingyTypes().getSprite(gameData.getUnitTypes().getFlingyType(baseUnit));
         int baseImage = gameData.getSpriteTypes().getImage(baseSprite);
         int baseScript = gameData.getImageTypes().getIscript(baseImage);
-        int baseShadow = findInstruction(gameData, baseUnit, ANIMATION_INIT, IscriptOpcodes.IMGUL).getOperands()[0];
-        IscriptInstruction deathSound = findInstruction(gameData, ScrUnits.getNativeId(voiceType), ANIMATION_DEATH, SOUND_OPCODES);
+        int baseShadow = findInstruction(gameData, baseUnit, IscriptExecutor.ANIMATION_INIT, IscriptOpcodes.IMGUL).getOperands()[0];
+        IscriptInstruction deathSound = findInstruction(gameData, ScrUnits.getNativeId(voiceType), IscriptExecutor.ANIMATION_DEATH, SOUND_OPCODES);
         int movementControl = walkStep == 0 ? ScrFlingyTypeView.MOVEMENT_CONTROL_FLINGY : ScrFlingyTypeView.MOVEMENT_CONTROL_ISCRIPT;
 
         // The flingy entry's movement control matches the walk: the iscript's move steps or the flingy entry's speed values move the unit.
@@ -204,10 +179,6 @@ public final class ScrCrossoverUnitGraphics {
                                                          "flingy {3} has {4}.",
                                                          id, walkStep, movementControl, baseFlingy,
                                                          gameData.getFlingyTypes().getMovementControl(baseFlingy));
-        }
-
-        if (topSpeed != BASE_TOP_SPEED && walkStep != 0) {
-            throw Exceptions.newIllegalArgumentException("The walk of {0} is moved by its script, which sets its speed: no top speed.", id);
         }
 
         ScrAddedGraphics graphics = gameData.getAddedGraphics();
@@ -236,18 +207,9 @@ public final class ScrCrossoverUnitGraphics {
                                                 .setValue(SpritesDat.SELECTION_CIRCLE_OFFSET, set.getSelectionCircleOffset())
                                                 .setValue(SpritesDat.HEALTH_BAR_WIDTH, gameData.getSpriteTypes().getHealthBarWidth(circleSprite))
                                                 .build());
-        ScrAddedFlingy.Builder flingyEntry = new ScrAddedFlingy.Builder(new MotionProfile(id), baseFlingy, gameData.getFlingy())
-                .setValue(FlingyDat.SPRITE, sprite);
-
-        // The halt distance is the distance the unit brakes in from its top speed.
-        if (topSpeed != BASE_TOP_SPEED) {
-            int acceleration = gameData.getFlingyTypes().getAcceleration(baseFlingy);
-
-            flingyEntry.setValue(FlingyDat.TOP_SPEED, topSpeed)
-                       .setValue(FlingyDat.HALT_DISTANCE, topSpeed * topSpeed / (HALT_DISTANCE_ACCELERATION_FACTOR * acceleration));
-        }
-
-        int flingy = graphics.addFlingy(flingyEntry.build());
+        int flingy = graphics.addFlingy(new ScrAddedFlingy.Builder(new MotionProfile(id), baseFlingy, gameData.getFlingy())
+                                                .setValue(FlingyDat.SPRITE, sprite)
+                                                .build());
         int portrait = graphics.addPortrait(new ScrModPortrait.Builder(files, set.getIdleClips(AssetResolver.AssetSet.SD),
                                                                        set.getTalkingClips(AssetResolver.AssetSet.SD))
                                                     .setHd2(set.getIdleClips(AssetResolver.AssetSet.HD2),
@@ -294,7 +256,7 @@ public final class ScrCrossoverUnitGraphics {
 
         if (header != null) {
             header.getAnimations().stream()
-                  .filter(entry -> entry.getTypeIndex() == ANIMATION_INIT)
+                  .filter(entry -> entry.getTypeIndex() == IscriptExecutor.ANIMATION_INIT)
                   .flatMap(entry -> entry.getInstructions().stream())
                   .filter(instruction -> Arrays.stream(SOUND_OPCODES).anyMatch(opcode -> opcode == instruction.getOpcode()))
                   .findFirst()
@@ -308,12 +270,12 @@ public final class ScrCrossoverUnitGraphics {
 
         ScrAddedGraphics graphics = gameData.getAddedGraphics();
         int script = graphics.addScript(new ScrAddedScript.Builder(baseScript, gameData.getIscript())
-                                                .setAnimation(ANIMATION_INIT, code.instruction(IscriptOpcodes.END).build())
+                                                .setAnimation(IscriptExecutor.ANIMATION_INIT, code.instruction(IscriptOpcodes.END).build())
                                                 .build());
 
         return graphics.addImage(new ScrAddedImage.Builder(new VisualType(id), baseImage, gameData.getImages())
                                          .setValue(ImagesDat.ISCRIPT, script)
-                                         .setValue(ImagesDat.DRAW_FUNCTION, NORMAL_DRAW_FUNCTION)
+                                         .setValue(ImagesDat.DRAW_FUNCTION, SpriteImage.MODIFIER_NORMAL)
                                          .setGraphics(createGraphics(files, set))
                                          .build());
     }
@@ -327,7 +289,9 @@ public final class ScrCrossoverUnitGraphics {
      * @throws IOException if the installed iscript's ground attack creates no overlay
      */
     public static int findAttackOverlayImage(@NotNull GameData gameData, @NotNull UnitType unitType) throws IOException {
-        return findInstruction(gameData, ScrUnits.getNativeId(unitType), ANIMATION_GROUND_ATTACK_REPEAT, IscriptOpcodes.IMGOL).getOperands()[0];
+        int unit = ScrUnits.getNativeId(unitType);
+
+        return findInstruction(gameData, unit, IscriptExecutor.ANIMATION_GROUND_ATTACK_REPEAT, IscriptOpcodes.IMGOL).getOperands()[0];
     }
 
     /**
@@ -420,17 +384,18 @@ public final class ScrCrossoverUnitGraphics {
         IscriptCode airAttackInit = appendIdle(appendAttack(new IscriptCode.Builder(), attack, 0, airAttack, flyer), idle).build();
         IscriptCode airAttackRepeat = appendIdle(appendAttack(new IscriptCode.Builder(), attack, repeatStep, airAttack, flyer), idle).build();
 
-        return new ScrAddedScript.Builder(baseScript, gameData.getIscript()).setAnimation(ANIMATION_INIT, init)
-                                                                            .setAnimation(ANIMATION_DEATH, createDeath(death, deathSound))
-                                                                            .setAnimation(ANIMATION_GROUND_ATTACK_INIT, groundAttackInit)
-                                                                            .setAnimation(ANIMATION_AIR_ATTACK_INIT, airAttackInit)
-                                                                            .setAnimation(ANIMATION_GROUND_ATTACK_REPEAT, groundAttackRepeat)
-                                                                            .setAnimation(ANIMATION_AIR_ATTACK_REPEAT, airAttackRepeat)
-                                                                            .setAnimation(ANIMATION_GROUND_ATTACK_TO_IDLE, toIdle)
-                                                                            .setAnimation(ANIMATION_AIR_ATTACK_TO_IDLE, toIdle)
-                                                                            .setAnimation(ANIMATION_WALKING, createWalk(walk, walkStep))
-                                                                            .setAnimation(ANIMATION_WALKING_TO_IDLE, toIdle)
-                                                                            .build();
+        return new ScrAddedScript.Builder(baseScript, gameData.getIscript())
+                .setAnimation(IscriptExecutor.ANIMATION_INIT, init)
+                .setAnimation(IscriptExecutor.ANIMATION_DEATH, createDeath(death, deathSound))
+                .setAnimation(IscriptExecutor.ANIMATION_GROUND_ATTACK_INIT, groundAttackInit)
+                .setAnimation(IscriptExecutor.ANIMATION_AIR_ATTACK_INIT, airAttackInit)
+                .setAnimation(IscriptExecutor.ANIMATION_GROUND_ATTACK_REPEAT, groundAttackRepeat)
+                .setAnimation(IscriptExecutor.ANIMATION_AIR_ATTACK_REPEAT, airAttackRepeat)
+                .setAnimation(IscriptExecutor.ANIMATION_GROUND_ATTACK_TO_IDLE, toIdle)
+                .setAnimation(IscriptExecutor.ANIMATION_AIR_ATTACK_TO_IDLE, toIdle)
+                .setAnimation(IscriptExecutor.ANIMATION_WALKING, createWalk(walk, walkStep))
+                .setAnimation(IscriptExecutor.ANIMATION_WALKING_TO_IDLE, toIdle)
+                .build();
     }
 
     private static @NotNull IscriptCode.Builder appendIdle(IscriptCode.@NotNull Builder code, @NotNull ScrCrossoverAnimation idle) {

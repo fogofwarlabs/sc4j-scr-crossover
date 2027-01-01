@@ -1,7 +1,7 @@
 {
   "format": "sc4j-bake-intermediate 1",
   "subject": "Unity-chan (Kohaku Otori) as a Terran-style infantry unit",
-  "license": "Unity-Chan License Terms 3.0, see license/NOTICE.txt",
+  "license": "Unity-Chan License Terms 3.0, see NOTICE.txt",
   "blender": "5.2.3 LTS",
   "scripts": [
     "scripts/bake_common.py",
@@ -26,8 +26,7 @@
     "hdPixelsPerMeter": 160.0,
     "sdPixelsPerMeter": 40.0,
     "canvasHd": 640,
-    "scaleVersusE12e": 2.5,
-    "scaleChoice": "2.5x 64 px/m (user 2026-11-09); the native Goliath (unit 3 base image 234 + turret image 235, HD frame 16 south) is 227 HD px tall, matched at about 159 px/m"
+    "scaleChoice": "2.5x 64 px/m; the native Goliath (unit 3 base image 234 + turret image 235, HD frame 16 south) is 227 HD px tall, matched at about 159 px/m"
   },
   "light": {
     "key": "sun from the screen upper left (azimuth 135 deg = world -X,+Y), elevation 50 deg",
@@ -366,9 +365,9 @@
     "litPathRule": "the lit pass draws 'bright' instead of 'diffuse' and uses the frame's lighting only when bright, normal, specular and ao_depth all exist (and frame flag 8 is clear); otherwise it draws diffuse with flat default layers",
     "shipAsDiffuse": "the existing colour frame (baked lighting) as 'diffuse' for the unlit path; the _bright frame (albedo, no baked lighting) as 'bright' for the lit path",
     "bright": "RGBA, unlit base colour (albedo) as sRGB bytes like the colour frame, used as-is by the shader; alpha = the colour frame's alpha (the G-buffer coverage); muzzle flash pixels black",
-    "normal": "R = x, A = y (each n * 0.5 + 0.5); the shader reads only R and A and rebuilds z = sqrt(max(1 - x^2 - y^2, 0.1)); +x = screen right, +y = screen up, +z = towards the viewer; mirrored facings: the renderer negates x. G = y and B = z are copies for viewing (the converter clears them: native frames keep G and B black). E12l: the baked normal's tilt is blended with the viewer direction by normalStrength (soft, native-like lambert). Outside the silhouette (128,128,255,128) = the renderer's flat default",
-    "specular": "RGB = specular colour added as pow(dot(N, H), 16) * rgb (Blinn-Phong, times AO); grey (0.08 + 0.85 * metallic) * (1 - roughness) * 1.2: rifle metal 0.43-0.57, polymer 0.04, skin/cloth 0.014, hair 0.04, eyes 0.08; E12l: at least specularFloor (41, the native Marine's lowest byte); A = 255 (unused); outside (0,0,0,255) = default",
-    "ao_depth": "G = ambient occlusion (multiplies the lit colour), A = depth: fragment z = A * 75 * lightingScale HD pixels for point lights (lights sit at z 125); baked as 0.06 + how far the surface stands out towards the viewer from the unit's ground point (world -Y) in HD pixels / 75 (160 px/m), clamped to 0..1, then (E12l) 0.06 + (value - 0.06) * depthFactor (native Goliath range); calibrated against the native Marine (main_239.anim ao_depth alpha about 0.1 at the feet, 0.2 on the torso); R and B unused (AO copied); outside (255,255,255,0) = default",
+    "normal": "R = x, A = y (each n * 0.5 + 0.5); the shader reads only R and A and rebuilds z = sqrt(max(1 - x^2 - y^2, 0.1)); +x = screen right, +y = screen up, +z = towards the viewer; mirrored facings: the renderer negates x. G = y and B = z are copies for viewing (the converter clears them: native frames keep G and B black). The baked normal's tilt is blended with the viewer direction by normalStrength (soft, native-like lambert). Outside the silhouette (128,128,255,128) = the renderer's flat default",
+    "specular": "RGB = specular colour added as pow(dot(N, H), 16) * rgb (Blinn-Phong, times AO); grey (0.08 + 0.85 * metallic) * (1 - roughness) * 1.2: rifle metal 0.43-0.57, polymer 0.04, skin/cloth 0.014, hair 0.04, eyes 0.08; at least specularFloor (41, the native Marine's lowest byte); A = 255 (unused); outside (0,0,0,255) = default",
+    "ao_depth": "G = ambient occlusion (multiplies the lit colour), A = depth: fragment z = A * 75 * lightingScale HD pixels for point lights (lights sit at z 125); baked as 0.06 + how far the surface stands out towards the viewer from the unit's ground point (world -Y) in HD pixels / 75 (160 px/m), clamped to 0..1, then 0.06 + (value - 0.06) * depthFactor (native Goliath range); calibrated against the native Marine (main_239.anim ao_depth alpha about 0.1 at the feet, 0.2 on the torso); R and B unused (AO copied); outside (255,255,255,0) = default",
     "emissive": "RGB added after lighting and written to the bloom input (pixels over luminance 1.8 bloom); only the muzzle flash (1.0, 0.75, 0.3) in emissiveFrames; A = 255 where lit, unused",
     "normalStrength": 0.5,
     "specularFloor": 41,
@@ -584,7 +583,6 @@
       }
     }
   },
-  "formatChanges0.2": "E12h: ao_depth depth calibrated to the native Marine, new parts portrait, wireframe, commandIcon; E12i: 160 px/m (canvasHd 640), 2x supersampled renders, rim light (values only, same structure)",
   "uiArt": {
     "reports": {
       "portrait": {

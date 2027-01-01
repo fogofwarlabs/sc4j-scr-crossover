@@ -19,12 +19,12 @@ SC:R Crossover is a clone of the [SC:R mod](https://github.com/fogofwarlabs/sc4j
 
 It reads the game data from the user's own StarCraft: Remastered installation. It keeps its own settings, storage and logs, and plays no rooms or LAN games with the SC:R mod. It shares the StarCraft: Remastered folder setting and the launcher art of the SC:R mod, and runs without `scr.jar`.
 
-## Get the mod
+## Install
 
-1. Download `scr-crossover.jar` from [Releases](https://github.com/fogofwarlabs/sc4j-scr-crossover/releases); `scr-crossover.jar.sha256` holds its SHA-256.
-2. Put the jar into `mods/` of your SC4J install.
-3. Start the launcher, choose "SC:R Crossover" and set the StarCraft: Remastered folder if the launcher did not find it.
-4. Allow the mod to read that folder when it asks. A permission given to the SC:R mod does not count for this one.
+1. Install [SC4J](https://github.com/fogofwarlabs/sc4j).
+2. In the launcher, open Mods, choose Install mod and type `fogofwarlabs/sc4j-scr-crossover`.
+3. The launcher looks for StarCraft: Remastered where the system usually has it. Otherwise set `StarCraft: Remastered folder` in the mod's settings.
+4. At the first start, allow SC:R Crossover to read the StarCraft: Remastered folder. A permission given to the SC:R mod does not count for this one.
 
 ## Build from source
 

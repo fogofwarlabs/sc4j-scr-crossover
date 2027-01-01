@@ -25,7 +25,8 @@ public final class ScrCrossoverNetworkExtension implements ScrNetworkExtension {
 
     /**
      * Finds the LAN join version of the mod: a host refuses a joiner of another version ({@link LanLobby#JOIN_VERSION}). A mod with a simulation
-     * extension gives a version of its own ({@link ScrSimulationExtension}). The method is called once, when the first lobby opens.
+     * extension ({@link ScrSimulationExtension}) or a start countdown ({@link #findStartCountdownSteps()}) gives a version of its own. The method
+     * is called once, when the first lobby opens.
      *
      * @return {@link #JOIN_VERSION}
      */

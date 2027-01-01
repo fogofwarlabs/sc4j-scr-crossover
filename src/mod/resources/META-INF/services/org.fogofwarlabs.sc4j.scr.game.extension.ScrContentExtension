@@ -1,1 +1,3 @@
-org.fogofwarlabs.sc4j.scrcrossover.ScrCrossoverContentExtension
+org.fogofwarlabs.sc4j.scrcrossover.ScrCrossoverUnityChanExtension
+org.fogofwarlabs.sc4j.scrcrossover.ScrCrossoverMyriarchExtension
+org.fogofwarlabs.sc4j.scrcrossover.ScrCrossoverValueExtension

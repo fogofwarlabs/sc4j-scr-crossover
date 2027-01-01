@@ -14,6 +14,7 @@ import org.fogofwarlabs.sc4j.scr.data.type.ScrImageTypeView;
 import org.fogofwarlabs.sc4j.scr.data.type.ScrUnitTypeView;
 import org.fogofwarlabs.sc4j.scr.data.type.constant.UnitTraitFlags;
 import org.fogofwarlabs.sc4j.scr.data.type.constant.WeaponTargetFlags;
+import org.fogofwarlabs.sc4j.scr.game.extension.ScrContentExtension;
 import org.fogofwarlabs.sc4j.scr.game.state.GameData;
 import org.jetbrains.annotations.NotNull;
 
@@ -23,7 +24,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Registers the giant flying Zerg unit of SC:R Crossover, the {@value #NAME}: a unit type after Unity-chan that starts from the Zerg
+ * Adds the giant flying Zerg unit of SC:R Crossover, the {@value #NAME}: a unit type after Unity-chan that starts from the Zerg
  * Guardian's values (a large flyer with the air units' elevation, the Guardian's voice and the Zerg flyer upgrades), into which a completed Hive
  * morphs (a building morph whose result is a unit, button at position {@value #MORPH_BUTTON_POSITION} of the Hive), with its own requirement
  * script (a Hive that is not busy, a completed Ultralisk Cavern and a completed Defiler Mound), cost, morph time, hit points, armour, supply,
@@ -32,14 +33,14 @@ import java.util.Map;
  * <p>
  * Its weapon breathes fire at ground and air units: the attack creates the fire breath, an overlay image of the project's own frames
  * ({@link ScrCrossoverArtSet#MYRIARCH_FIRE}, with the sound of the Firebat's flame), at the mouth by the unit image's attack overlay offsets
- * ({@code imgoluselo}), and launches {@value #BREATH_HITS} invisible bullets of its own weapon ({@link #registerWeapon}) at the distances
+ * ({@code imgoluselo}), and launches {@value #BREATH_HITS} invisible bullets of its own weapon ({@link #WEAPON_ID}) at the distances
  * {@link #BREATH_DISTANCES} in front of it ({@code attkshiftproj}), each splashing the enemies around it.
  * <p>
  * When the morph completes the Hive becomes the unit and takes off: its Larvae lose their parent, its creep recedes, its supply, depot and Hive
- * count are gone. The computer players do not build it; they fight it as a Guardian, its base type. {@link ScrCrossoverContentExtension} calls
- * it once for the installed data, after Unity-chan.
+ * count are gone. The computer players do not build it; they fight it as a Guardian, its base type. Replays and
+ * commands hold the unit type id {@code 234}: the extension comes after {@link ScrCrossoverUnityChanExtension}.
  */
-public final class ScrCrossoverMyriarchUtils {
+public final class ScrCrossoverMyriarchExtension implements ScrContentExtension {
     /**
      * The unit's name.
      */
@@ -47,7 +48,7 @@ public final class ScrCrossoverMyriarchUtils {
     /**
      * The content id of the unit type, also the id of its image, sprite and flingy entries.
      */
-    public static final @NotNull ContentId ID = ContentId.of(ScrCrossoverContentExtension.NAMESPACE, "myriarch");
+    public static final @NotNull ContentId ID = ContentId.parse("scr-crossover:myriarch");
     /**
      * The art set of the unit's graphics and interface art.
      */
@@ -59,11 +60,11 @@ public final class ScrCrossoverMyriarchUtils {
     /**
      * The content id of the fire breath's overlay image.
      */
-    public static final @NotNull ContentId FIRE_ID = ContentId.of(ScrCrossoverContentExtension.NAMESPACE, "myriarch-fire");
+    public static final @NotNull ContentId FIRE_ID = ContentId.parse("scr-crossover:myriarch-fire");
     /**
      * The content id of the fire breath's weapon.
      */
-    public static final @NotNull ContentId WEAPON_ID = ContentId.of(ScrCrossoverContentExtension.NAMESPACE, "myriarch-fire-breath");
+    public static final @NotNull ContentId WEAPON_ID = ContentId.parse("scr-crossover:myriarch-fire-breath");
 
     /**
      * The unit's hit points; after the morph the unit keeps the Hive's damage.
@@ -227,86 +228,11 @@ public final class ScrCrossoverMyriarchUtils {
     private static final int NO_OFFSET = 0;
 
     /**
-     * Registers the unit, its fire breath and its graphics into the installed data.
-     *
-     * @param gameData the installed data, before its first game copy, after Unity-chan
-     * @param files    the files of the crossover's jar ({@link ScrCrossoverUnitGraphics#createFiles})
-     * @return the SC:R unit type id of the added unit type
-     * @throws IOException if the crossover's graphics or the installed iscripts cannot be read
-     */
-    public static int registerUnit(@NotNull GameData gameData, @NotNull ScrModFiles files) throws IOException {
-        DatTable units = gameData.getUnits();
-        int weapon = registerWeapon(gameData);
-        int fire = ScrCrossoverUnitGraphics.registerOverlay(gameData, files, FIRE_ART_SET,
-                                                            FIRE_ID,
-                                                            ScrCrossoverUnitGraphics.findAttackOverlayImage(gameData, FLAME_TYPE));
-        List<IscriptInstruction> breath = new ArrayList<>();
-
-        breath.add(new IscriptInstruction(NO_OFFSET, IscriptOpcodes.IMGOLUSELO,
-                                          new int[]{fire, ScrImageTypeView.OVERLAY_ATTACK, BREATH_OVERLAY_POSITION}));
-
-        for (int distance : BREATH_DISTANCES) {
-            breath.add(new IscriptInstruction(NO_OFFSET, IscriptOpcodes.ATTKSHIFTPROJ, new int[]{distance}));
-        }
-
-        ScrCrossoverUnitGraphics.Attack attack = ScrCrossoverUnitGraphics.Attack.of(breath);
-        ScrCrossoverUnitGraphics graphics = ScrCrossoverUnitGraphics.register(gameData, files, ART_SET,
-                                                                              ID,
-                                                                              BASE_TYPE, MOVEMENT_TYPE, CIRCLE_TYPE,
-                                                                              attack, attack,
-                                                                              BASE_TYPE,
-                                                                              FLINGY_WALK, ScrCrossoverUnitGraphics.BASE_TOP_SPEED,
-                                                                              IDLE_CLIP_CHANCES);
-        ScrAddedUnitType.TrainButton.Text text = new ScrAddedUnitType.TrainButton.Text(MORPH_BUTTON_TEXT, MORPH_BUTTON_DISABLED_TEXT);
-        ScrAddedUnitType.TrainButton.Text koreanText = new ScrAddedUnitType.TrainButton.Text(KOREAN_MORPH_BUTTON_TEXT,
-                                                                                             KOREAN_MORPH_BUTTON_DISABLED_TEXT);
-        ScrAddedUnitType.TrainButton button = new ScrAddedUnitType.TrainButton(ScrUnits.ZERG_HIVE, MORPH_BUTTON_POSITION,
-                                                                               ScrAddedUnitType.ProductionAction.BUILDING_MORPH, MORPH_BUTTON_HOTKEY,
-                                                                               text, Map.of(KOREAN_LOCALE, koreanText));
-        ScrRequirementScript requirements = new ScrRequirementScript.Builder().requireProducer(ScrUnits.ZERG_HIVE)
-                                                                              .requireNotBusy()
-                                                                              .requireCompleted(ScrUnits.ZERG_ULTRALISK_CAVERN)
-                                                                              .requireCompleted(ScrUnits.ZERG_DEFILER_MOUND)
-                                                                              .build();
-
-        return gameData.getAddedUnitTypes().add(new ScrAddedUnitType.Builder(new UnitType(ID), NAME, BASE_TYPE, units)
-                                                        .setTrait(ScrUnitTypeView.TraitColumn.TRAITS, UnitTraitFlags.BUILDING_MORPH_RESULT)
-                                                        .setRequirementScript(requirements)
-                                                        .setWireframe(graphics.getWireframe())
-                                                        .setCommandIcon(graphics.getCommandIcon())
-                                                        .setValue(UnitsDat.PORTRAIT, graphics.getPortrait())
-                                                        .setValue(UnitsDat.FLINGY_TYPE, graphics.getFlingy())
-                                                        .setValue(UnitsDat.HIT_POINTS, HIT_POINTS * HIT_POINT_SCALE)
-                                                        .setValue(UnitsDat.ARMOR, ARMOR)
-                                                        .setValue(UnitsDat.MINERAL_COST, MINERAL_COST)
-                                                        .setValue(UnitsDat.GAS_COST, GAS_COST)
-                                                        .setValue(UnitsDat.BUILD_TIME, BUILD_TIME)
-                                                        .setValue(UnitsDat.SUPPLY_REQUIRED, SUPPLY_REQUIRED)
-                                                        .setValue(UnitsDat.SIGHT_RANGE, SIGHT_RANGE)
-                                                        .setValue(UnitsDat.SPACE_REQUIRED, SPACE_REQUIRED)
-                                                        .setValue(UnitsDat.DIMENSION_LEFT, DIMENSIONS[LEFT_INDEX])
-                                                        .setValue(UnitsDat.DIMENSION_UP, DIMENSIONS[UP_INDEX])
-                                                        .setValue(UnitsDat.DIMENSION_RIGHT, DIMENSIONS[RIGHT_INDEX])
-                                                        .setValue(UnitsDat.DIMENSION_DOWN, DIMENSIONS[DOWN_INDEX])
-                                                        .setValue(UnitsDat.PLACEMENT_WIDTH, PLACEMENT[WIDTH_INDEX])
-                                                        .setValue(UnitsDat.PLACEMENT_HEIGHT, PLACEMENT[HEIGHT_INDEX])
-                                                        .setValue(UnitsDat.GROUND_WEAPON, weapon)
-                                                        .setValue(UnitsDat.AIR_WEAPON, weapon)
-                                                        .setValue(UnitsDat.MAXIMUM_GROUND_HITS, BREATH_HITS)
-                                                        .setValue(UnitsDat.MAXIMUM_AIR_HITS, BREATH_HITS)
-                                                        .setTrainButton(button)
-                                                        .build());
-    }
-
-    /**
-     * Registers the fire breath's weapon: the Flame Thrower's bullet and behavior (an invisible bullet that appears at the attacker and
+     * Adds the fire breath's weapon: the Flame Thrower's bullet and behavior (an invisible bullet that appears at the attacker and
      * splashes the enemies around it) against ground and air units, with the giant's range, damage, cooldown and splash radii, normal damage and
      * the Guardian's weapon upgrades (the Zerg flyer attacks).
-     *
-     * @param gameData the installed data, before its first game copy
-     * @return the {@code weapons.dat} id of the added weapon
      */
-    public static int registerWeapon(@NotNull GameData gameData) {
+    private static int addWeapon(@NotNull GameData gameData) {
         DatTable weapons = gameData.getWeapons();
         int flyerWeapon = gameData.getUnits().get(UnitsDat.GROUND_WEAPON, ScrUnits.getNativeId(BASE_TYPE));
 
@@ -325,6 +251,84 @@ public final class ScrCrossoverMyriarchUtils {
                                                               .build());
     }
 
-    private ScrCrossoverMyriarchUtils() {
+
+    /**
+     * Creates a {@link ScrCrossoverMyriarchExtension} instance.
+     */
+    public ScrCrossoverMyriarchExtension() {
+    }
+
+    /**
+     * Extends the installed data right after it is loaded, before any game is made from it: unit types, graphics and interface art added
+     * through {@link GameData#getAddedUnitTypes()} and {@link GameData#getAddedGraphics()} belong here, so every game, replay and screen of
+     * the session sees them.
+     *
+     * @param installed the installed data
+     * @throws IOException if a file the extension reads cannot be read
+     */
+    @Override
+    public void extendInstalledData(@NotNull GameData installed) throws IOException {
+        DatTable units = installed.getUnits();
+        ScrModFiles files = ScrCrossoverUnitGraphics.createFiles(installed);
+        int weapon = addWeapon(installed);
+        int fire = ScrCrossoverUnitGraphics.registerOverlay(installed, files, FIRE_ART_SET,
+                                                            FIRE_ID,
+                                                            ScrCrossoverUnitGraphics.findAttackOverlayImage(installed, FLAME_TYPE));
+        List<IscriptInstruction> breath = new ArrayList<>();
+
+        breath.add(new IscriptInstruction(NO_OFFSET, IscriptOpcodes.IMGOLUSELO,
+                                          new int[]{fire, ScrImageTypeView.OVERLAY_ATTACK, BREATH_OVERLAY_POSITION}));
+
+        for (int distance : BREATH_DISTANCES) {
+            breath.add(new IscriptInstruction(NO_OFFSET, IscriptOpcodes.ATTKSHIFTPROJ, new int[]{distance}));
+        }
+
+        ScrCrossoverUnitGraphics.Attack attack = ScrCrossoverUnitGraphics.Attack.of(breath);
+        ScrCrossoverUnitGraphics graphics = ScrCrossoverUnitGraphics.register(installed, files, ART_SET,
+                                                                              ID,
+                                                                              BASE_TYPE, MOVEMENT_TYPE, CIRCLE_TYPE,
+                                                                              attack, attack,
+                                                                              BASE_TYPE,
+                                                                              FLINGY_WALK,
+                                                                              IDLE_CLIP_CHANCES);
+        ScrAddedUnitType.TrainButton.Text text = new ScrAddedUnitType.TrainButton.Text(MORPH_BUTTON_TEXT, MORPH_BUTTON_DISABLED_TEXT);
+        ScrAddedUnitType.TrainButton.Text koreanText = new ScrAddedUnitType.TrainButton.Text(KOREAN_MORPH_BUTTON_TEXT,
+                                                                                             KOREAN_MORPH_BUTTON_DISABLED_TEXT);
+        ScrAddedUnitType.TrainButton button = new ScrAddedUnitType.TrainButton(ScrUnits.ZERG_HIVE, MORPH_BUTTON_POSITION,
+                                                                               ScrAddedUnitType.ProductionAction.BUILDING_MORPH, MORPH_BUTTON_HOTKEY,
+                                                                               text, Map.of(KOREAN_LOCALE, koreanText));
+        ScrRequirementScript requirements = new ScrRequirementScript.Builder().requireProducer(ScrUnits.ZERG_HIVE)
+                                                                              .requireNotBusy()
+                                                                              .requireCompleted(ScrUnits.ZERG_ULTRALISK_CAVERN)
+                                                                              .requireCompleted(ScrUnits.ZERG_DEFILER_MOUND)
+                                                                              .build();
+
+        installed.getAddedUnitTypes().add(new ScrAddedUnitType.Builder(new UnitType(ID), NAME, BASE_TYPE, units)
+                                                  .setTrait(ScrUnitTypeView.TraitColumn.TRAITS, UnitTraitFlags.BUILDING_MORPH_RESULT)
+                                                  .setRequirementScript(requirements)
+                                                  .setWireframe(graphics.getWireframe())
+                                                  .setCommandIcon(graphics.getCommandIcon())
+                                                  .setValue(UnitsDat.PORTRAIT, graphics.getPortrait())
+                                                  .setValue(UnitsDat.FLINGY_TYPE, graphics.getFlingy())
+                                                  .setValue(UnitsDat.HIT_POINTS, HIT_POINTS * HIT_POINT_SCALE)
+                                                  .setValue(UnitsDat.ARMOR, ARMOR)
+                                                  .setValue(UnitsDat.MINERAL_COST, MINERAL_COST)
+                                                  .setValue(UnitsDat.GAS_COST, GAS_COST)
+                                                  .setValue(UnitsDat.BUILD_TIME, BUILD_TIME)
+                                                  .setValue(UnitsDat.SUPPLY_REQUIRED, SUPPLY_REQUIRED)
+                                                  .setValue(UnitsDat.SIGHT_RANGE, SIGHT_RANGE)
+                                                  .setValue(UnitsDat.SPACE_REQUIRED, SPACE_REQUIRED)
+                                                  .setValue(UnitsDat.DIMENSION_LEFT, DIMENSIONS[LEFT_INDEX])
+                                                  .setValue(UnitsDat.DIMENSION_UP, DIMENSIONS[UP_INDEX])
+                                                  .setValue(UnitsDat.DIMENSION_RIGHT, DIMENSIONS[RIGHT_INDEX])
+                                                  .setValue(UnitsDat.DIMENSION_DOWN, DIMENSIONS[DOWN_INDEX])
+                                                  .setValue(UnitsDat.PLACEMENT_WIDTH, PLACEMENT[WIDTH_INDEX])
+                                                  .setValue(UnitsDat.PLACEMENT_HEIGHT, PLACEMENT[HEIGHT_INDEX])
+                                                  .setValue(UnitsDat.GROUND_WEAPON, weapon)
+                                                  .setValue(UnitsDat.AIR_WEAPON, weapon)
+                                                  .setValue(UnitsDat.MAXIMUM_GROUND_HITS, BREATH_HITS)
+                                                  .setValue(UnitsDat.MAXIMUM_AIR_HITS, BREATH_HITS)
+                                                  .setTrainButton(button)
+                                                  .build());
     }
 }

@@ -10,7 +10,6 @@ import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Assertions;
 
 import java.io.IOException;
-import java.lang.reflect.InvocationTargetException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -26,10 +25,6 @@ public final class CloneArtScenario {
      * The art sets of the crossover jar, the folders under {@code third-party/}.
      */
     private static final @NotNull List<@NotNull String> ART_SETS = List.of("unity-chan", "myriarch");
-    /**
-     * The crossover's graphics class in the jar, whose {@code createFiles} creates the art file reader.
-     */
-    private static final @NotNull String UNIT_GRAPHICS_CLASS = "org.fogofwarlabs.sc4j.scrcrossover.ScrCrossoverUnitGraphics";
 
     private static final int DIRECTIONS = 17;
     private static final int MAXIMUM_GRP_SIZE = 255;
@@ -45,11 +40,11 @@ public final class CloneArtScenario {
      * shadow in its shadow's frames.
      *
      * @param installation the StarCraft: Remastered installation
-     * @throws Exception if the installation or the crossover's graphics cannot be read
+     * @throws IOException if the installation or the crossover's graphics cannot be read
      */
-    public static void checkSdFrames(@NotNull Path installation) throws Exception {
+    public static void checkSdFrames(@NotNull Path installation) throws IOException {
         try (GameData gameData = GameData.loadFrom(LocalFolder.of(installation), TestWorkUtils.getCompute())) {
-            ScrModFiles files = createFiles(gameData);
+            ScrModFiles files = ScrCrossoverUnitGraphics.createFiles(gameData);
 
             for (String set : ART_SETS) {
                 String graphics = "third-party/" + set + "/graphics/";
@@ -79,23 +74,6 @@ public final class CloneArtScenario {
                 Assertions.assertTrue(indices.stream().anyMatch(index -> index >= FIRST_UNIT_INDEX), set + " " + indices);
                 Assertions.assertTrue(shadowPixels > 0, set);
             }
-        }
-    }
-
-    /**
-     * Creates the crossover's art file reader over the jar's files with the jar's {@code ScrCrossoverUnitGraphics.createFiles}.
-     */
-    private static @NotNull ScrModFiles createFiles(@NotNull GameData gameData) throws Exception {
-        ClassLoader loader = CloneArtScenario.class.getClassLoader();
-
-        try {
-            return (ScrModFiles) Class.forName(UNIT_GRAPHICS_CLASS, true, loader).getMethod("createFiles", GameData.class).invoke(null, gameData);
-        } catch (InvocationTargetException exception) {
-            if (exception.getCause() instanceof Exception cause) {
-                throw cause;
-            }
-
-            throw exception;
         }
     }
 

@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
  * trains, walks, fights, dies and follows commands, and that its games play the same in two runs of the clone.
  */
 @RequiresInstallation
-final class ScrCrossoverUnitUtilsTest {
+final class ScrCrossoverUnityChanExtensionTest {
     private static final @NotNull String SCENARIO = CloneGameScenario.class.getName();
 
     @Test
@@ -45,7 +45,7 @@ final class ScrCrossoverUnitUtilsTest {
     }
 
     @Test
-    void the_computer_player_fights_the_unit_on_both_sides_the_same_in_two_clone_runs() throws Exception {
+    void a_computer_game_with_the_unit_on_both_sides_plays_the_same_in_two_clone_runs() throws Exception {
         long[] first;
         long[] second;
 
@@ -58,22 +58,6 @@ final class ScrCrossoverUnitUtilsTest {
         }
 
         Assertions.assertArrayEquals(first, second, "Two runs of the clone play the computer game with equal state hashes.");
-    }
-
-    @Test
-    void a_long_computer_game_with_the_unit_on_both_sides_plays_the_same_in_two_clone_runs() throws Exception {
-        long[] first;
-        long[] second;
-
-        try (CloneRunScenario clone = new CloneRunScenario()) {
-            first = (long[]) clone.call(SCENARIO, "playLongComputerGame", ExternalInput.INSTALLATION.getPath());
-        }
-
-        try (CloneRunScenario clone = new CloneRunScenario()) {
-            second = (long[]) clone.call(SCENARIO, "playLongComputerGame", ExternalInput.INSTALLATION.getPath());
-        }
-
-        Assertions.assertArrayEquals(first, second, "Two runs of the clone play the long computer game with equal state hashes.");
     }
 
     @Test

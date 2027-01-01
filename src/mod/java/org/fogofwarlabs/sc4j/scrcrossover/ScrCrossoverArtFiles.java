@@ -8,6 +8,7 @@ import org.fogofwarlabs.sc4j.scr.data.resource.ScrModFiles;
 import org.jetbrains.annotations.NotNull;
 
 import javax.imageio.ImageIO;
+import javax.imageio.stream.MemoryCacheImageInputStream;
 import java.awt.image.BufferedImage;
 import java.awt.image.Raster;
 import java.io.ByteArrayInputStream;
@@ -149,7 +150,7 @@ public final class ScrCrossoverArtFiles implements ScrModFiles {
     }
 
     private static @NotNull Raster readImage(byte @NotNull [] contents, @NotNull String path, int bands, int canvasSize) throws IOException {
-        BufferedImage image = ImageIO.read(new ByteArrayInputStream(contents));
+        BufferedImage image = ImageIO.read(new MemoryCacheImageInputStream(new ByteArrayInputStream(contents)));
 
         if (image == null || image.getRaster().getNumBands() != bands || image.getWidth() != DIRECTIONS * canvasSize ||
             image.getHeight() % canvasSize != 0) {

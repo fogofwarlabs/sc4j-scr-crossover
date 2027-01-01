@@ -2,7 +2,7 @@
 
 **English** | [한국어](scr-crossover.ko.md)
 
-A clone is your own mod made from the SC:R mod: its sources with a few files replaced and your own classes added, built into one jar. SC:R Crossover (this repository, mod id `scr-crossover`) is the example throughout. Mods built from scratch, the mod API, determinism and network games are in the [SC4J mod author guide](https://github.com/fogofwarlabs/sc4j/blob/main/docs/mod-guide.md) and the [SC4J engine API policy](https://github.com/fogofwarlabs/sc4j/blob/main/docs/api-policy.md).
+A clone is your own mod made from the SC:R mod: its sources with a few files replaced and your own classes added, built into one jar. SC:R Crossover (this repository, mod id `scr-crossover`) is the example throughout. Mods built from scratch, the mod API, determinism and network games are in the [SC4J mod author guide](https://github.com/fogofwarlabs/sc4j/blob/main/docs/mod-guide.md) and the [SC4J engine API policy](https://github.com/fogofwarlabs/sc4j/blob/main/docs/api-policy.md); the extension points of the SC:R mod and its Gradle plugin for clones are in [Extension points of the SC:R mod](https://github.com/fogofwarlabs/sc4j-scr/blob/main/docs/extension-points.md).
 
 A clone:
 
@@ -55,7 +55,6 @@ build\clone\scr-client\src\main\resources\sc4j-mod.json:3:  "id": "scr-crossover
 Result: `build/libs/scr-crossover.jar`. `jar` runs `cloneScrMod` and `convertArt` first. `test` checks:
 
 - the jar against `scr.jar`: only overlay files, own classes, the service files and `third-party/` differ;
-- the overlay and its lock;
 - the art conversion;
 - LAN and Beacon.Link join refusals between the clone and the SC:R mod;
 - both mods in one install: one StarCraft: Remastered folder, separate settings, storage and logs.
@@ -83,7 +82,7 @@ Result, with the SC:R mod installed too and StarCraft: Remastered found:
 
 ```text
 Mods in <engine checkout>\build\dev-install\mods
-READY   demo                 demo.jar
+READY   example              example.jar
 READY   scr-crossover        scr-crossover.jar
 READY   scr                  scr.jar
 ```
@@ -102,9 +101,9 @@ Goal: a repository `my-mod` that builds a clone with its own mod id.
    ```powershell
    git submodule add https://github.com/fogofwarlabs/sc4j-scr.git scr
    ```
-2. Copy from SC:R Crossover: the Gradle wrapper, `settings.gradle`, `gradle.properties`, `build.gradle` and `src/clone/java`. Copy `scr/scr-client/src/main/resources/sc4j-mod.json` into `overlay/scr-client/src/main/resources/`.
+2. Copy from SC:R Crossover: the Gradle wrapper, `settings.gradle`, `gradle.properties` and `build.gradle`. Copy `scr/scr-client/src/main/resources/sc4j-mod.json` into `overlay/scr-client/src/main/resources/`.
 3. In `settings.gradle`, set `rootProject.name` to `my-mod`.
-4. In `build.gradle`, set `id` of `sc4jMod` to your mod id and change the descriptions. Drop or rewrite the art and test parts.
+4. In `build.gradle`, keep the plugins `org.fogofwarlabs.sc4j.mod` and `org.fogofwarlabs.sc4j.scr.patch` and set `id` of `sc4jMod` to your mod id. Drop or rewrite the art and test parts.
 5. Give your `sc4j-mod.json` your own id, name and description ([2.2](#22-set-the-mod-identity)).
 6. Record the overlay once:
    ```powershell
@@ -159,8 +158,8 @@ Result: a host of either mod refuses a joiner of the other with the version refu
 
 Goal: the Terran Marine costs 45 minerals and trains in 300 frames; the Gauss Rifle deals 7 damage.
 
-1. Implement `ScrContentExtension` (package `org.fogofwarlabs.sc4j.scr.game.extension`) in `src/mod/java`. SC:R Crossover: `ScrCrossoverContentExtension`, which calls `ScrCrossoverUnitUtils.registerUnit`, `ScrCrossoverMyriarchUtils.registerUnit` and `ScrCrossoverValueUtils.applyValues`.
-2. Write the values in `extendGameData(GameData game)` (`ScrCrossoverValueUtils`):
+1. Implement `ScrContentExtension` (package `org.fogofwarlabs.sc4j.scr.game.extension`) in `src/mod/java`. SC:R Crossover has one class per feature: `ScrCrossoverUnityChanExtension`, `ScrCrossoverMyriarchExtension` and `ScrCrossoverValueExtension`.
+2. Write the values in `extendGameData(GameData game)` (`ScrCrossoverValueExtension`):
    ```java
    DatTable units = game.getUnits();
 
@@ -169,9 +168,11 @@ Goal: the Terran Marine costs 45 minerals and trains in 300 frames; the Gauss Ri
 
    game.getWeapons().set(WeaponsDat.DAMAGE_AMOUNT, ScrWeaponIds.GAUSS_RIFLE, GAUSS_RIFLE_DAMAGE);
    ```
-3. Name the class in the service file `src/mod/resources/META-INF/services/org.fogofwarlabs.sc4j.scr.game.extension.ScrContentExtension`:
+3. Name the classes in the service file `src/mod/resources/META-INF/services/org.fogofwarlabs.sc4j.scr.game.extension.ScrContentExtension`, one per line. The order of the lines is the order of the calls and gives the added unit types their ids:
    ```text
-   org.fogofwarlabs.sc4j.scrcrossover.ScrCrossoverContentExtension
+   org.fogofwarlabs.sc4j.scrcrossover.ScrCrossoverUnityChanExtension
+   org.fogofwarlabs.sc4j.scrcrossover.ScrCrossoverMyriarchExtension
+   org.fogofwarlabs.sc4j.scrcrossover.ScrCrossoverValueExtension
    ```
 
 The SC:R mod calls every `ScrContentExtension` the jar names:
@@ -185,17 +186,17 @@ Result: every game of the clone has these values; every other value stays the in
 
 ### 2.5 Add a unit with its own graphics
 
-Goal: the Terran Unity-chan, trained at the Barracks, with its own frames and interface art (`ScrCrossoverUnitUtils`).
+Goal: the Terran Unity-chan, trained at the Barracks, with its own frames and interface art (`ScrCrossoverUnityChanExtension`).
 
-1. Register the unit from `extendInstalledData` with the extension API (package `org.fogofwarlabs.sc4j.scr.content` of `scr-data`).
+1. Register the unit from `extendInstalledData` with the extension API of `scr-data`: the unit types are in the package `org.fogofwarlabs.sc4j.scr.content`, the art of the jar (`ScrModGraphics`, `ScrModPortrait`, `ScrModSheetFrame`, `ScrModWireframe`) in `org.fogofwarlabs.sc4j.scr.data.resource` and `IscriptCode` in `org.fogofwarlabs.sc4j.scr.data.format.iscript`.
 2. Start from a native type: `new ScrAddedUnitType.Builder(new UnitType(ID), NAME, ScrUnits.TERRAN_MARINE, units)`. The base type must be a trained unit without a subunit.
 3. Set values with `setValue`: 50 hit points, 75 minerals, 25 gas, 360 frames, 1 supply.
 4. Take parts of the installation by reference: the Terran Ghost's weapons and their sound, the Terran Medic's voice and death sound, the Marine's requirement (`setRequirementType`, a Barracks).
-5. Take the Terran Goliath's size (`ScrCrossoverUnitUtils.SIZE_TYPE`): extents 16/16/15/15 and placement box 32 x 32 (`setValue`); on the sprite the 48 pixel selection circle and health bar width 34 (`ScrAddedSprite.Builder.setValue`), the circle 9 pixels below the sprite position (the art set's ground offset). Collision and pathing are a Goliath's; the size class stays the Marine's.
+5. Take the Terran Goliath's size (`ScrCrossoverUnityChanExtension.SIZE_TYPE`): extents 16/16/15/15 and placement box 32 x 32 (`setValue`); on the sprite the 48 pixel selection circle and health bar width 34 (`ScrAddedSprite.Builder.setValue`), the circle 9 pixels below the sprite position (the art set's ground offset). Collision and pathing are a Goliath's; the size class stays the Marine's.
 6. Add the button: `setTrainButton(new ScrAddedUnitType.TrainButton(ScrUnits.TERRAN_BARRACKS, 5, 'u', "Train Unity-chan"))` (Barracks position 5, hotkey U). Pick a position the producer's own buttons do not use: a native button shown at that position hides the added one.
 7. Register the graphics ([2.7](#27-add-an-art-set), `ScrCrossoverUnitGraphics`), each entry referring to the one before: shadow image (`ScrAddedImage`), script (`ScrAddedScript` with `IscriptCode`), unit image, sprite (`ScrAddedSprite`) and flingy entry (`ScrAddedFlingy`, named by `UnitsDat.FLINGY_TYPE`).
 8. Register the interface art from the jar: portrait (`ScrModPortrait.Builder(files, sdIdle, sdTalking).setHd2(..).setHd(..).setIdleChances(85, 5, 5, 5)`, `graphics.addPortrait`, `UnitsDat.PORTRAIT`), command icon (`ScrModSheetFrame`, `graphics.addCommandIcon`, `setCommandIcon`) and wireframe (`ScrModWireframe`, `graphics.addWireframe`, `setWireframe`). Without them a type shows those of its `PORTRAIT` value and of its wireframe type (`setWireframeType`).
-9. Add the type: `gameData.getAddedUnitTypes().add(unit.build())` returns its SC:R id.
+9. Add the type: `installed.getAddedUnitTypes().add(unit.build())` returns its SC:R id.
 
 The script that `ScrCrossoverUnitGraphics` makes:
 
@@ -217,7 +218,7 @@ Added units:
 
 ### 2.6 Add a building morph with its own weapon
 
-Goal: the Zerg Myriarch, a flying dragon a Hive morphs into, with a fire breath (`ScrCrossoverMyriarchUtils`, registered after Unity-chan, SC:R id 234).
+Goal: the Zerg Myriarch, a flying dragon a Hive morphs into, with a fire breath (`ScrCrossoverMyriarchExtension`, registered after Unity-chan, SC:R id 234).
 
 1. Start from the Zerg Guardian (flyer, air elevation, voice, Zerg flyer upgrades) and mark the type as building morph result:
    ```java
@@ -332,7 +333,7 @@ Goal: the clone built on a newer SC:R mod.
    ```
 2. When the SC:R mod changed a file under an overlay file, the build stops:
    ```text
-   > The SC:R mod changed scr-client/src/main/resources/sc4j-mod.json after the overlay file was made from it: see :overlayDiff, merge the change into the overlay file by hand, then run :acceptOverlay.
+   > The SC:R mod changed scr-client/src/main/resources/sc4j-mod.json after the overlay file was made from it: see overlayDiff, merge the change into the overlay file by hand, then run acceptOverlay.
    ```
 3. Show the changes:
    ```powershell
@@ -355,15 +356,15 @@ The build also stops when an overlay file is not in the lock, when the lock name
 Goal: check an added unit in games of the clone.
 
 ```powershell
-.\gradlew.bat integrationTest --tests org.fogofwarlabs.sc4j.scrcrossover.ScrCrossoverUnitUtilsTest -Psc4j.data=<folder>
+.\gradlew.bat integrationTest --tests org.fogofwarlabs.sc4j.scrcrossover.ScrCrossoverUnityChanExtensionTest -Psc4j.data=<folder>
 .\gradlew.bat test --tests org.fogofwarlabs.sc4j.scrcrossover.convert.ArtConverterTest
 ```
 
 | Test | Checks | Needs the installation |
 |---|---|---|
-| `ScrCrossoverUnitUtilsTest` | Unity-chan's registration; a replay that plays the same in two runs of the clone; walking, fighting and dying; computer players fighting it; every command while it walks and fights | yes |
-| `ScrCrossoverMyriarchTest` | the morph, the flight and the fire breath in a live game; the morph in a LAN game of two clones that stays in sync | yes |
-| `ScrCrossoverArtFilesTest` | the SD frames of every set; drawing with team colour in SD, HD and lit HD | yes |
+| `ScrCrossoverUnityChanExtensionTest` | Unity-chan's registration; a replay that plays the same in two runs of the clone; walking, fighting and dying; computer players fighting it; every command while it walks and fights | yes |
+| `ScrCrossoverMyriarchExtensionTest` | the morph, the flight and the fire breath in a live game; the morph in a LAN game of two clones that stays in sync | yes |
+| `ScrCrossoverArtFilesTest` | the SD frames of every set | yes |
 | `ArtConverterTest` | the converted files of every set against its baked frames and metadata | no |
 
 ## 3. Concepts
@@ -378,7 +379,7 @@ Every overlay file stops your build when the SC:R mod changes the file under it 
 2. your own classes and resources in `src/mod`, called through the SC:R mod's extension points;
 3. replacing an SC:R mod source.
 
-SC:R Crossover replaces the manifest and adds a content extension and a network extension.
+SC:R Crossover replaces the manifest and adds three content extensions and a network extension. All extension points: [Extension points of the SC:R mod](https://github.com/fogofwarlabs/sc4j-scr/blob/main/docs/extension-points.md).
 
 ### 3.2 Identity
 
@@ -410,17 +411,19 @@ The same installation always gives the same frames.
 | `scr/` | the SC:R mod, git submodule of [sc4j-scr](https://github.com/fogofwarlabs/sc4j-scr) |
 | `overlay/` | files that replace or add to the cloned sources (`overlay/<module>/src/main/...`) |
 | `overlay.lock`, `overlay-base/` | SHA-256 and copy of each SC:R mod file an overlay file is based on |
-| `src/clone`, `src/convert` | clone tool and art converter (build time only) |
+| `src/convert` | art converter (build time only) |
 | `src/mod` | the mod's own classes and resources |
 | `src/test` | tests; they read the built jars |
 | `third-party/` | art sets of the added units with their licence files |
 
 ### 4.2 Gradle tasks
 
+`cloneScrMod`, `overlayDiff` and `acceptOverlay` come from the Gradle plugin `org.fogofwarlabs.sc4j.scr.patch` of the SC:R mod (`scr/build-logic`).
+
 | Task | What it does |
 |---|---|
 | `cloneScrMod` | checks `overlay.lock`, copies `src/main` of every SC:R mod module into `build/clone`, then `overlay/` over it; reruns when an SC:R source, an overlay file or the lock changes |
-| `overlayDiff` | prints the SC:R mod's changes to files under the overlay and the overlay's changes |
+| `overlayDiff` | prints, for each overlay file whose SC:R mod file changed, the SC:R mod's change and the overlay's change |
 | `acceptOverlay` | records the current SC:R mod files in `overlay.lock` and `overlay-base/` |
 | `convertArt` | converts the art sets of `third-party/` into `build/converted-art` |
 | `jar` | builds `build/libs/scr-crossover.jar` |
@@ -433,12 +436,11 @@ The same installation always gives the same frames.
 
 | Part of `build.gradle` | What it does |
 |---|---|
-| source set `clone` | the clone tool (`ScrModClone`, `CloneOverlay`); build time only |
-| source set `mod` | `src/mod/java`, `src/mod/resources` and every module folder of `build/clone` |
-| dependencies of `mod` | the mod API (`sc4j-engine`, `sc4j-catalog`, added by the mod plugin) and `sc4j-base`, which the runtime provides, and the third-party libraries of the SC:R modules |
-| compiler arguments of `mod` | `compilerArgs` of `scr/mod.properties`, so unchanged SC:R classes equal those of `scr.jar` |
+| plugin `org.fogofwarlabs.sc4j.mod` | the mod API, which the runtime provides, and the tasks `jar`, `installMod` and `run` |
+| plugin `org.fogofwarlabs.sc4j.scr.patch` | the source set `mod` (`src/mod` and the clone in `build/clone`), the third-party libraries and compiler arguments of the SC:R mod, the clone and overlay tasks, and `integrationTest`; `engineModule` and `scrModule` name the modules of the engine and the SC:R mod |
 | source set `convert` | the art converter `ArtConverter`; build time only |
-| task `jar` | packs `mod`, the converted art and each art set's `NOTICE.txt` and `license/` into `build/libs/scr-crossover.jar`, reproducibly; a duplicate entry fails |
+| task `crossoverClasses` | copies the mod's own classes without the clone, for the art converter and the tests |
+| task `jar` | packs `mod`, the converted art and each art set's `NOTICE.txt` and `license/` into `build/libs/scr-crossover.jar` |
 | tests | `src/test`; they read the built jars |
 
 ### 4.4 `overlay.lock`
@@ -536,4 +538,4 @@ Interface art, per quality folder `sd`, `hd2`, `hd` (sides are multiples of 4):
 | `userdata/mods/scr-crossover/` | the clone's storage folder |
 | `userdata/logs/scr-crossover/` | the clone's logs |
 
-The launcher looks for StarCraft: Remastered in the Windows uninstall entries and program folders.
+The launcher looks for StarCraft: Remastered where the system usually has it.

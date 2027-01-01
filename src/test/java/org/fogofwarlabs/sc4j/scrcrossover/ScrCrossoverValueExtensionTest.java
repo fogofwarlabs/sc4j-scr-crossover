@@ -24,7 +24,7 @@ import java.util.TreeMap;
  * own tables and the installed values elsewhere, while the same game of the SC:R mod holds the installed values only.
  */
 @RequiresInstallation
-final class ScrCrossoverValueUtilsTest {
+final class ScrCrossoverValueExtensionTest {
     private static final @NotNull String SCR_ID = "scr";
     private static final @NotNull String CROSSOVER_ID = "scr-crossover";
 
@@ -34,7 +34,7 @@ final class ScrCrossoverValueUtilsTest {
     private static final @NotNull String REPLAY_RUNTIME = "org.fogofwarlabs.sc4j.scr.game.replay.ReplayRuntime";
 
     /**
-     * The values of the mod class {@code ScrCrossoverValueUtils}, which the test class path does not hold.
+     * The values of {@link ScrCrossoverValueExtension}.
      */
     private static final int CROSSOVER_MARINE_MINERAL_COST = 45;
     private static final int CROSSOVER_MARINE_BUILD_TIME = 300;
